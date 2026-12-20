@@ -18,6 +18,8 @@
     <link rel="stylesheet" href="/static/css/theme.css?v=1.3" />
     <link rel="stylesheet" href="/static/css/style.css?v=1.3" />
     <link rel="stylesheet" href="/static/css/home.css?v=1.3" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/static/css/bundle.css?v=1.0" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
@@ -37,8 +39,10 @@
       <div class="bar-right">
         {% if preview_mode == 'share' %}
           <a id="file-download-btn" href="{{ download_url }}" class="btn btn-ghost" style="text-decoration: none;">Download</a>
+          <button id="createBundleBtn" class="btn btn-ghost"><i class="fa-solid fa-layer-group"></i> + bundle</button>
           <a href="/import" class="btn btn-accent" style="text-decoration: none;">Import New</a>
         {% else %}
+          <button id="createBundleBtn" class="btn btn-ghost"><i class="fa-solid fa-layer-group"></i> + bundle</button>
           <button id="file-share-btn" class="btn btn-accent hidden">Share</button>
           <a id="file-download-btn" href="#" class="btn btn-ghost hidden" style="text-decoration: none;">Download</a>
           <button id="file-import-new-btn" type="button" class="btn btn-ghost hidden" style="text-decoration: none;">Import New</button>
@@ -56,7 +60,10 @@
     </header>
 
     <main class="import-page-shell">
-      <div id="import-preview" class="import-preview {% if preview_mode != 'share' %}hidden{% endif %}">
+      <aside id="bundle-tree-sidebar" class="bundle-tree-panel hidden"></aside>
+      <div class="bundle-main-area" style="flex: 1; display: flex; flex-direction: column;">
+        <div id="bundle-tab-strip" class="bundle-tab-strip hidden"></div>
+        <div id="import-preview" class="import-preview {% if preview_mode != 'share' %}hidden{% endif %}">
         <div class="import-preview-header">
           <div class="preview-header-left">
             <div class="preview-file-icon" id="import-preview-icon">
@@ -118,6 +125,7 @@
           <button id="open-import-modal" type="button" class="btn btn-accent">Open import modal</button>
         </section>
       {% endif %}
+      </div>
     </main>
 
     <div id="import-modal-overlay" class="import-modal-overlay hidden" aria-hidden="true">

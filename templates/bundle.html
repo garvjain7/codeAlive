@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CodeAlive Bundle — Share and edit multiple files under one shareable link with real-time collaboration." />
+    <title>CodeAlive — {{ bundle.title or 'Shared Bundle' }}</title>
+
+    <link rel="stylesheet" href="/static/css/theme.css?v=1.1" />
+    <link rel="stylesheet" href="/static/css/style.css?v=1.1" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/static/css/bundle.css?v=1.0" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- TOP BAR -->
+    <header id="topbar">
+      <div class="logo"><a href="/" style="text-decoration: none; color: inherit;">Code<span>Alive</span></a></div>
+
+      <div class="bar-center">
+        <span class="badge" style="background: rgba(0,229,153,0.15); color: #00e599; border: 1px solid rgba(0,229,153,0.3); padding: 2px 8px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+          <i class="fa-solid fa-layer-group"></i> {{ bundle.bundle_type | upper }} BUNDLE
+        </span>
+      </div>
+
+      <div class="bar-right">
+        {% if user_id %}
+          <a href="/workspace" class="btn btn-ghost" style="text-decoration: none;">workspace</a>
+          <a href="/profile" class="nav-avatar-sm" id="editorAvatar">
+            {{ user_id[0].upper() }}
+          </a>
+        {% else %}
+          <a href="/login?next=/b/{{ code }}" class="btn btn-ghost" style="text-decoration: none;">login</a>
+          <a href="/signup?next=/b/{{ code }}" class="btn btn-ghost" style="text-decoration: none;">signup</a>
+        {% endif %}
+
+        <button class="btn btn-ghost" id="themeToggleBtn" style="padding: 0 8px; font-size: 16px;">🌓</button>
+        <button class="btn btn-accent" id="bundleShareBtn"><i class="fa-solid fa-share-nodes"></i> share &rarr;</button>
+      </div>
+    </header>
+
+    <main class="bundle-editor-shell">
+      <!-- BUNDLE SIDEBAR TREE -->
+      <aside id="bundle-tree-sidebar" class="bundle-tree-panel"></aside>
+
+      <!-- MAIN AREA -->
+      <div class="bundle-main-area">
+        <!-- BUNDLE TAB STRIP -->
+        <div id="bundle-tab-strip" class="bundle-tab-strip"></div>
+
+        <!-- CONTENT VIEWPORT -->
+        {% if bundle.bundle_type == 'text' %}
+          <div id="editor-wrap" style="flex: 1; height: 100%;">
+            <div id="editor-container"></div>
+          </div>
+        {% else %}
+          <div id="import-preview" class="import-preview" style="flex: 1; margin: 20px;">
+            <div class="import-preview-header">
+              <div class="preview-header-left">
+                <div class="preview-file-icon" id="import-preview-icon">
+                  <i class="fa-solid fa-file"></i>
+                </div>
+                <div class="preview-file-info">
+                  <strong id="import-preview-title" class="preview-title">Preview</strong>
+                  <span id="import-preview-meta" class="preview-meta"></span>
+                </div>
+              </div>
+            </div>
+            <div id="import-preview-body" class="import-preview-body"></div>
+          </div>
+        {% endif %}
+      </div>
+    </main>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
+
+    <script type="module">
+      import { BundleController } from "/static/features/bundle/bundle.js";
+      import { showToast } from "/static/core/ui.js";
+
+      const bundleCode = "{{ code }}";
+      const bundleType = "{{ bundle.bundle_type }}";
+
+      const treeEl = document.getElementById("bundle-tree-sidebar");
+      const tabEl = document.getElementById("bundle-tab-strip");
+
+      window.__bundleCtrl = new BundleController({
+        bundleType: bundleType,
+        treeContainer: treeEl,
+        tabContainer: tabEl,
+        onActiveFileChange: (activeFile) => {
+          if (!activeFile || bundleType !== "binary") return;
+          const body = document.getElementById("import-preview-body");
+          const url = activeFile.url;
+          document.getElementById("import-preview-title").textContent = activeFile.name;
+          document.getElementById("import-preview-meta").textContent = activeFile.file_type || "";
+          body.replaceChildren();
+          const extension = activeFile.name.split(".").pop().toLowerCase();
+          const tag = ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(extension) ? "img"
+            : ["mp4", "webm", "ogg"].includes(extension) ? "video"
+            : extension === "mp3" ? "audio" : extension === "pdf" ? "iframe" : "a";
+          const preview = document.createElement(tag);
+          if (tag === "a") { preview.href = url; preview.textContent = "Download " + activeFile.name; preview.download = activeFile.name; }
+          else { preview.src = url; if (tag === "video" || tag === "audio") preview.controls = true; }
+          if (tag === "iframe") { preview.style.width = "100%"; preview.style.height = "75vh"; }
+          body.appendChild(preview);
+        },
+        showToast,
+      });
+
+      window.__bundleCtrl.loadSharedBundle(bundleCode);
+
+      document.getElementById("bundleShareBtn")?.addEventListener("click", () => {
+        navigator.clipboard.writeText(window.location.href);
+        showToast("Bundle link copied to clipboard!");
+      });
+    </script>
+  </body>
+</html>

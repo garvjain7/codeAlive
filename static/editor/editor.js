@@ -214,3 +214,55 @@ export async function triggerSearch() {
   view.focus();
 }
 
+/**
+ * Create a secondary (split-pane) CodeMirror 6 editor in the given DOM container.
+ * Returns { view, setContent(text), setLanguage(lang), destroy() }
+ */
+export async function createSecondaryEditor(container, content = "", langName = "text") {
+  const splitLangConf = new Compartment();
+  const langExtension = await getLanguageExtension(langName);
+
+  const state = EditorState.create({
+    doc: content,
+    extensions: [
+      lineNumbers(),
+      highlightActiveLine(),
+      highlightSpecialChars(),
+      history(),
+      foldGutter(),
+      drawSelection(),
+      dropCursor(),
+      EditorState.allowMultipleSelections.of(true),
+      indentOnInput(),
+      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+      bracketMatching(),
+      rectangularSelection(),
+      crosshairCursor(),
+      search({ top: true }),
+      highlightSelectionMatches(),
+      splitLangConf.of(langExtension),
+      EditorView.lineWrapping,
+      oneDark,
+      keymap.of([
+        ...defaultKeymap,
+        ...historyKeymap,
+        ...foldKeymap,
+        indentWithTab,
+      ]),
+    ],
+  });
+
+  const view = new EditorView({ state, parent: container });
+
+  return {
+    view,
+    setContent(text) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+    },
+    async setLanguage(lang) {
+      const ext = await getLanguageExtension(lang);
+      view.dispatch({ effects: splitLangConf.reconfigure(ext) });
+    },
+    destroy() { view.destroy(); },
+  };
+}

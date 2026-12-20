@@ -1,4 +1,5 @@
-import { showError } from "../../core/ui.js";
+import { showError, showToast } from "../../core/ui.js";
+import { BundleController } from "../bundle/bundle.js";
 
 const dataEl = document.getElementById("import-data");
 const textEl = document.getElementById("import-preview-text");
@@ -1043,6 +1044,10 @@ if (customCode) {
 
 if (fileShareBtn) {
   fileShareBtn.addEventListener("click", () => {
+    if (window.__bundleCtrl && !document.getElementById("bundle-tab-strip")?.classList.contains("hidden")) {
+      window.__bundleCtrl.shareBundle();
+      return;
+    }
     if (shareModal) {
       shareModal.classList.add("show");
       resetModalUI();
@@ -1173,4 +1178,65 @@ function showToast(message) {
   toast.classList.add("show");
   setTimeout(() => toast.classList.remove("show"), 2500);
 }
+
+// ── BUNDLE CONTROLLER INIT (BINARY MODE) ───────────────────────────────────────
+(function initImportBundleController() {
+  const treeEl = document.getElementById("bundle-tree-sidebar");
+  const tabEl = document.getElementById("bundle-tab-strip");
+
+  if (treeEl && tabEl) {
+    window.__bundleCtrl = new BundleController({
+      bundleType: "binary",
+      treeContainer: treeEl,
+      tabContainer: tabEl,
+      onActiveFileChange: async (activeFile) => {
+        if (!activeFile) return;
+        if (activeFile.url) {
+          renderPreviewForSharedFile({
+            url: activeFile.url,
+            contentType: activeFile.file_type || activeFile.content_type,
+            filename: activeFile.name,
+            sizeBytes: activeFile.file_size_bytes || activeFile.size,
+          });
+        } else if (activeFile.fileObject) {
+          renderBinaryFileLocally(activeFile.fileObject);
+        }
+      },
+      showToast,
+    });
+
+    const path = window.location.pathname;
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCreateBundleParam = urlParams.get("create_bundle") === "1";
+
+    if (path.startsWith("/b/")) {
+      const code = path.split("/")[2];
+      window.__bundleCtrl.loadSharedBundle(code);
+    } else {
+      window.__bundleCtrl.initLocal({
+        id: "local-1",
+        name: window.__PREVIEW_FILENAME__ || "untitled",
+        file_type: window.__PREVIEW_CONTENT_TYPE__ || "binary",
+        fileObject: currentLocalFile,
+      });
+
+      if (isCreateBundleParam) {
+        setTimeout(() => {
+          window.__bundleCtrl.showCreateBundleModal();
+        }, 300);
+      }
+    }
+  }
+
+  document.getElementById("createBundleBtn")?.addEventListener("click", () => {
+    if (window.location.pathname.startsWith("/f/")) {
+      window.location.href = "/import?create_bundle=1";
+    } else if (window.__bundleCtrl) {
+      window.__bundleCtrl.showCreateBundleModal();
+    } else {
+      window.location.href = "/import?create_bundle=1";
+    }
+  });
+})();
+
 
