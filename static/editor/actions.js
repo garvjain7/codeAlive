@@ -33,6 +33,11 @@ searchBtn.addEventListener("click", () => {
 // ── SHARE BUTTON ─────────────────────────────────────────────────────────────
 
 shareBtn.addEventListener("click", async () => {
+  if (window.__bundleCtrl && (window.__bundleCtrl.state.files.length > 1 || document.getElementById("editor-wrap")?.classList.contains("in-bundle-mode"))) {
+    window.__bundleCtrl.shareBundle();
+    return;
+  }
+
   const { view } = await import("../core/dom.js");
   if (!view) return;
 
@@ -214,3 +219,18 @@ if (themeToggleBtn) {
     toggleTheme();
   });
 }
+
+// ── CREATE BUNDLE BUTTON HANDLER ──────────────────────────────────────────────
+const handleCreateBundleAction = () => {
+  if (window.location.pathname.startsWith("/s/")) {
+    window.location.href = "/editor?create_bundle=1";
+  } else if (window.__bundleCtrl) {
+    window.__bundleCtrl.showCreateBundleModal();
+  } else {
+    window.location.href = "/editor?create_bundle=1";
+  }
+};
+
+document.getElementById("createBundleBtn")?.addEventListener("click", handleCreateBundleAction);
+document.getElementById("sideCreateBundleBtn")?.addEventListener("click", handleCreateBundleAction);
+

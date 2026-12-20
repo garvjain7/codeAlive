@@ -1,17 +1,17 @@
 from fastapi import APIRouter, HTTPException, Request, File, UploadFile, Form
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from typing import Optional, List
 import uuid
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from db.connection import get_conn
 import db.bundles as db_bundles
-from core.utils import generate_id, compress_code, decompress_code
+from core.utils import generate_id, compress_code, decompress_code, validate_code
 from services.language_detector import detect_language
-from services.file_service import validate_upload_file, save_uploaded_file, delete_uploaded_file
+from services.file_service import validate_upload_file, save_uploaded_file, delete_uploaded_file, load_uploaded_file
 from ot_collab.password_utils import hash_password, verify_password
 from core.redis_client import async_redis
 from ot_collab import room_state
@@ -46,6 +46,11 @@ class UpdatePermissionRequest(BaseModel):
     permission: str
 
 
+class RenameBundleTitleRequest(BaseModel):
+    title: str
+
+
+
 class AddTextFileRequest(BaseModel):
     name: Optional[str] = "untitled"
     content: Optional[str] = ""
@@ -55,6 +60,24 @@ class AddTextFileRequest(BaseModel):
 
 class VerifyPasswordRequest(BaseModel):
     password: str
+
+
+BINARY_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "gif", "webp", "mp4", "webm", "ogg", "mp3", "wav", "m4a", "docx", "xlsx", "xls", "zip", "tar", "gz", "7z", "rar"}
+
+
+def validate_server_file_name(filename: str, bundle_type: str = "text") -> str:
+    if not filename or not filename.strip():
+        raise HTTPException(400, "Filename cannot be empty")
+    name = filename.strip()
+    parts = name.split(".")
+    if name.lower() in {"dockerfile", "makefile", "gemfile", "procfile", "rakefile"} or (name.startswith(".") and len(parts) == 2 and parts[-1]):
+        return name
+    if len(parts) < 2 or not parts[-1].strip():
+        raise HTTPException(400, f"Filename '{name}' must include a valid extension (e.g. main.js, script.py)")
+    ext = parts[-1].lower()
+    if bundle_type == "text" and ext in BINARY_EXTENSIONS:
+        raise HTTPException(400, f"Cannot add binary file (.{ext}) to a text bundle")
+    return name
 
 
 @router.post("/bundle/text")
@@ -70,9 +93,14 @@ async def create_text_bundle(request: Request, payload: CreateTextBundleRequest)
     if len(files_input) > 5:
         raise HTTPException(400, "A bundle can have at most 5 initial files")
 
+    # Validate all file names
+    for f in files_input:
+        if f.name:
+            validate_server_file_name(f.name, "text")
+
     code = generate_id()
     pwd_hash = hash_password(payload.password) if payload.password else None
-    expires_at = datetime.utcnow() + timedelta(days=payload.expires_in_days or 30) if payload.expires_in_days else None
+    expires_at = datetime.now(timezone.utc) + timedelta(days=payload.expires_in_days) if payload.expires_in_days else None
 
     async with get_conn() as conn:
         bundle = await db_bundles.create_bundle(
@@ -88,6 +116,7 @@ async def create_text_bundle(request: Request, payload: CreateTextBundleRequest)
 
         for f in files_input:
             content_str = f.content or ""
+            validate_code(content_str)
             lang = f.language or (detect_language(content_str) if content_str else "text")
             file_pwd_hash = hash_password(f.password) if f.password else None
             
@@ -110,7 +139,7 @@ async def create_text_bundle(request: Request, payload: CreateTextBundleRequest)
             if text_files:
                 await db_bundles.flush_bundle_text_file(
                     conn,
-                    file_id=text_files[0]["id"],
+                    file_identifier=text_files[0]["id"],
                     encoded_content=encoded,
                     last_edited_by=uuid.UUID(user_id)
                 )
@@ -148,7 +177,7 @@ async def create_binary_bundle(
 
     code = generate_id()
     pwd_hash = hash_password(password) if password else None
-    expires_at = datetime.utcnow() + timedelta(days=expires_in_days or 30) if expires_in_days else None
+    expires_at = datetime.now(timezone.utc) + timedelta(days=expires_in_days) if expires_in_days else None
 
     async with get_conn() as conn:
         bundle = await db_bundles.create_bundle(
@@ -197,27 +226,15 @@ async def view_bundle_page(request: Request, code: str):
     async with get_conn() as conn:
         bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
         if not bundle:
-            raise HTTPException(404, "Bundle not found")
+            return RedirectResponse(url="/editor?error=bundle_not_found")
 
-        # Check bundle-level password protection
-        if bundle.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
-            access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uuid.UUID(user_id))
-            if access.get("locked_until") and access["locked_until"] > datetime.utcnow():
-                raise HTTPException(403, "Too many failed password attempts. Try again later.")
-
-        # Include both encoded_content and decompressed content for text files
-        if bundle["bundle_type"] == "text" and bundle.get("files"):
-            for f in bundle["files"]:
-                full_f = await db_bundles.get_bundle_text_file(conn, f["id"])
-                if full_f and full_f.get("encoded_content"):
-                    f["encoded_content"] = full_f["encoded_content"]
-                    try:
-                        f["content"] = decompress_code(full_f["encoded_content"])
-                    except Exception:
-                        f["content"] = ""
-                else:
-                    f["encoded_content"] = ""
-                    f["content"] = ""
+        if bundle.get("expires_at") and bundle["expires_at"] <= datetime.now(timezone.utc):
+            return RedirectResponse(url="/editor?error=bundle_not_found")
+        if bundle["bundle_type"] == "text":
+            return templates.TemplateResponse("index.html", {
+                "request": request, "encoded": "", "language": "text", "highlights": None,
+                "user_id": user_id, "is_protected": False, "bundle_can_edit": bundle["can_edit"],
+            })
 
         template_name = "bundle.html" if os.path.exists(os.path.join(BASE_DIR, "templates", "bundle.html")) else "index.html"
         return templates.TemplateResponse(template_name, {
@@ -241,18 +258,24 @@ async def get_bundle_api(request: Request, code: str):
         bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
         if not bundle:
             raise HTTPException(404, "Bundle not found")
+        if bundle.get("expires_at") and bundle["expires_at"] <= datetime.now(timezone.utc):
+            raise HTTPException(404, "Bundle has expired")
 
         # Check bundle-level password lock
         if bundle.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
             access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uuid.UUID(user_id))
-            if access.get("locked_until") and access["locked_until"] > datetime.utcnow():
+            if access.get("locked_until") and access["locked_until"] > datetime.now(timezone.utc):
                 raise HTTPException(403, "Too many failed password attempts")
             if not access.get("first_success_at"):
                 return JSONResponse(status_code=403, content={"ok": False, "requires_password": True, "bundle": {"id": str(bundle["id"]), "code": code, "title": bundle.get("title")}} )
 
-        # Include both encoded_content and decompressed content for text files
         if bundle["bundle_type"] == "text" and bundle.get("files"):
             for f in bundle["files"]:
+                if f.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
+                    access = await db_bundles.get_or_create_text_file_access(conn, f["id"], uuid.UUID(user_id))
+                    if not access.get("first_success_at"):
+                        f["content"] = ""
+                        continue
                 full_f = await db_bundles.get_bundle_text_file(conn, f["id"])
                 if full_f and full_f.get("encoded_content"):
                     f["encoded_content"] = full_f["encoded_content"]
@@ -264,7 +287,63 @@ async def get_bundle_api(request: Request, code: str):
                     f["encoded_content"] = ""
                     f["content"] = ""
 
+        if bundle["bundle_type"] == "binary":
+            for f in bundle["files"]:
+                f["url"] = f"/b/{code}/files/{f['id']}/content"
         return {"ok": True, "bundle": bundle}
+
+
+@router.get("/b/{code}/files/{file_identifier}/content")
+async def get_bundle_binary_content(request: Request, code: str, file_identifier: str):
+    user_id = getattr(request.state, "user_id", None)
+    if not user_id:
+        raise HTTPException(401, "Login required")
+    async with get_conn() as conn:
+        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
+        if not bundle or bundle["bundle_type"] != "binary":
+            raise HTTPException(404, "Bundle not found")
+        if bundle.get("expires_at") and bundle["expires_at"] <= datetime.now(timezone.utc):
+            raise HTTPException(404, "Bundle has expired")
+        if str(bundle["owner_id"]) != user_id and bundle.get("is_password_protected"):
+            access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uuid.UUID(user_id))
+            if not access.get("first_success_at"):
+                raise HTTPException(403, "Bundle password required")
+        file = next((item for item in bundle["files"] if str(item["id"]) == file_identifier), None)
+        if not file:
+            raise HTTPException(404, "File not found")
+        if file.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
+            access = await db_bundles.get_or_create_binary_file_access(conn, file["id"], uuid.UUID(user_id))
+            if not access.get("first_success_at"):
+                raise HTTPException(403, "File password required")
+    stored = load_uploaded_file(file["file_id"])
+    if not stored:
+        raise HTTPException(404, "File not found")
+    return Response(stored["content"], media_type=stored["content_type"], headers={"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
+@router.put("/b/{code}/files/{file_identifier}/content")
+async def save_bundle_text_content(request: Request, code: str, file_identifier: str, payload: AddTextFileRequest):
+    user_id = getattr(request.state, "user_id", None)
+    if not user_id:
+        raise HTTPException(401, "Login required")
+    content = payload.content or ""
+    validate_code(content)
+    async with get_conn() as conn:
+        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
+        if not bundle or bundle["bundle_type"] != "text":
+            raise HTTPException(404, "Bundle not found")
+        if not bundle.get("can_edit"):
+            raise HTTPException(403, "Permission denied")
+        if bundle.get("expires_at") and bundle["expires_at"] <= datetime.now(timezone.utc):
+            raise HTTPException(404, "Bundle has expired")
+        if bundle.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
+            access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uuid.UUID(user_id))
+            if not access.get("first_success_at"):
+                raise HTTPException(403, "Bundle password required")
+        if not any(str(file["id"]) == file_identifier for file in bundle["files"]):
+            raise HTTPException(404, "File not found")
+        await db_bundles.flush_bundle_text_file(conn, file_identifier, compress_code(content), uuid.UUID(user_id))
+    return {"ok": True}
 
 
 @router.post("/b/{code}/verify")
@@ -316,7 +395,9 @@ async def add_text_file_endpoint(request: Request, code: str, payload: AddTextFi
         if bundle["bundle_type"] != "text":
             raise HTTPException(400, "Cannot add a text file to a binary bundle")
 
+        clean_name = validate_server_file_name(payload.name or "untitled.txt", "text")
         content_str = payload.content or ""
+        validate_code(content_str)
         lang = payload.language or (detect_language(content_str) if content_str else "text")
         file_pwd_hash = hash_password(payload.password) if payload.password else None
         encoded = compress_code(content_str)
@@ -325,7 +406,7 @@ async def add_text_file_endpoint(request: Request, code: str, payload: AddTextFi
             new_file = await db_bundles.add_bundle_text_file(
                 conn,
                 bundle_id=bundle["id"],
-                name=payload.name or "untitled",
+                name=clean_name,
                 language=lang,
                 password_hash=file_pwd_hash
             )
@@ -536,3 +617,39 @@ async def flush_file_endpoint(request: Request, code: str, file_identifier: str)
             raise HTTPException(404, "File not found")
 
         return {"ok": True, "message": "File flushed to database"}
+
+
+@router.patch("/b/{code}")
+async def rename_bundle_title_endpoint(request: Request, code: str, payload: RenameBundleTitleRequest):
+    """
+    Rename a bundle title (owner-only).
+    """
+    user_id = getattr(request.state, "user_id", None)
+    if not user_id:
+        raise HTTPException(401, "Login required")
+
+    async with get_conn() as conn:
+        updated = await db_bundles.update_bundle_title(
+            conn,
+            code=code,
+            owner_id=uuid.UUID(user_id),
+            title=payload.title.strip()
+        )
+        if not updated:
+            raise HTTPException(404, "Bundle not found or unauthorized")
+        return {"ok": True, "bundle": updated}
+
+
+@router.get("/api/workspace/bundles")
+async def get_user_workspace_bundles(request: Request):
+    """
+    Fetch all bundles created by the logged-in user.
+    """
+    user_id = getattr(request.state, "user_id", None)
+    if not user_id:
+        raise HTTPException(401, "Login required")
+
+    async with get_conn() as conn:
+        bundles = await db_bundles.get_user_bundles(conn, uuid.UUID(user_id))
+        return {"ok": True, "bundles": bundles}
+

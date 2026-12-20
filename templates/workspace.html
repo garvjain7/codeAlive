@@ -84,6 +84,10 @@
                             <span class="tree-icon">📁</span>
                             <span class="tree-label">My Files</span>
                         </div>
+                        <div class="tree-item" data-view="bundles" id="nav-bundles">
+                            <span class="tree-icon">📦</span>
+                            <span class="tree-label">My Bundles</span>
+                        </div>
                     </div>
                 </div>
             </nav>
@@ -119,6 +123,7 @@
                 <div class="quick-actions">
                     <a href="/editor" class="action-btn primary">+ New Snippet</a>
                     <a href="/import" class="action-btn">+ Import File</a>
+                    <a href="/editor?create_bundle=1" class="action-btn">+ New Bundle</a>
                     <a href="/profile" class="action-btn">Manage Profile</a>
                 </div>
 
@@ -127,6 +132,7 @@
                     <button class="tab-btn active" data-tab="created" id="tab-created">My Snippets</button>
                     <button class="tab-btn" data-tab="accessed" id="tab-accessed">Accessed Snippets</button>
                     <button class="tab-btn" data-tab="files" id="tab-files">My Files</button>
+                    <button class="tab-btn" data-tab="bundles" id="tab-bundles">My Bundles</button>
                 </div>
 
                 <!-- SECTION 4: SNIPPET LIST -->

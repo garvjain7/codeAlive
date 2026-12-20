@@ -12,7 +12,8 @@ let currentView = 'created';
 let allData = {
   created: [],
   accessed: [],
-  files: []
+  files: [],
+  bundles: []
 };
 
 // ── INITIALIZATION ───────────────────────────────────────────
@@ -41,11 +42,12 @@ async function fetchData() {
       dom.avatarInitial.textContent = (me.username || 'U').charAt(0).toUpperCase();
     }
 
-    // 2. Fetch Snippets & Files (all parallel)
-    const [createdRes, accessedRes, filesRes] = await Promise.all([
+    // 2. Fetch Snippets, Files, & Bundles (all parallel)
+    const [createdRes, accessedRes, filesRes, bundlesRes] = await Promise.all([
       fetch('/api/workspace/created'),
       fetch('/api/workspace/accessed'),
-      fetch('/api/workspace/files')
+      fetch('/api/workspace/files'),
+      fetch('/api/workspace/bundles')
     ]);
 
     if (createdRes.ok) {
@@ -61,6 +63,11 @@ async function fetchData() {
     if (filesRes.ok) {
       const data = await filesRes.json();
       allData.files = data.files || [];
+    }
+
+    if (bundlesRes && bundlesRes.ok) {
+      const data = await bundlesRes.json();
+      allData.bundles = data.bundles || [];
     }
 
     // Initial render
@@ -109,6 +116,18 @@ function applySearch() {
       return title.includes(query) || name.includes(query) || type.includes(query);
     });
     renderFileCards(filtered);
+    return;
+  }
+
+  if (currentView === 'bundles') {
+    const list = allData.bundles || [];
+    if (!query) { renderBundleCards(list); return; }
+    const filtered = list.filter(b => {
+      const title = (b.title || '').toLowerCase();
+      const code  = (b.code || '').toLowerCase();
+      return title.includes(query) || code.includes(query);
+    });
+    renderBundleCards(filtered);
     return;
   }
 
@@ -306,6 +325,60 @@ function createFileCardHTML(file) {
     </div>
   `;
 }
+
+// ── BUNDLE CARD RENDERING ─────────────────────────────────────
+function renderBundleCards(bundles) {
+  if (!bundles || bundles.length === 0) {
+    const isSearching = dom.workspaceSearch.value.trim().length > 0;
+    dom.snippetList.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">${isSearching ? '🔍' : '📦'}</div>
+        <h3>${isSearching ? 'No matches found' : 'No bundles yet'}</h3>
+        <p>${isSearching ? 'Try adjusting your search query.' : 'Bundles you create will appear here.'}</p>
+        ${!isSearching ? '<a href="/editor?create_bundle=1" class="btn-action-main" style="color: var(--accent); border-color: var(--accent)">Create your first bundle</a>' : ''}
+      </div>
+    `;
+    return;
+  }
+  dom.snippetList.innerHTML = bundles.map(b => createBundleCardHTML(b)).join('');
+}
+
+function createBundleCardHTML(bundle) {
+  const { code, title, bundle_type, file_count, permission, is_password_protected, created_at } = bundle;
+  const createdStr = new Date(created_at).toLocaleDateString();
+
+  return `
+    <div class="snippet-card" data-bundle-code="${code}">
+      <div class="card-top">
+        <div class="card-info">
+          <h3 class="snippet-title">📦 ${escapeBundleTitle(title || 'Untitled Bundle')}</h3>
+          <a href="/b/${code}" class="snippet-slug">codealive.onrender.com/b/${code} ↗</a>
+          <div class="card-badges">
+            <span class="badge badge-lang">${(bundle_type || 'text').toUpperCase()}</span>
+            <span class="badge badge-lang" style="opacity:0.7">📑 ${file_count || 0} Files</span>
+            <span class="badge ${permission === 'anyone' ? 'badge-visibility' : 'badge-protected'}">${permission}</span>
+          </div>
+        </div>
+      </div>
+      <div class="expiry-section">
+        <div class="expiry-label">
+          Created ${createdStr}
+        </div>
+      </div>
+      <div class="card-actions">
+        <a href="/b/${code}" class="btn-action-main">Open Bundle</a>
+        <button class="btn-action-main btn-copy-link" data-url="${window.location.origin}/b/${code}">Copy Link</button>
+      </div>
+    </div>
+  `;
+}
+
+function escapeBundleTitle(title) {
+  const element = document.createElement('span');
+  element.textContent = title;
+  return element.innerHTML;
+}
+
 
 // ── EVENT LISTENERS ──────────────────────────────────────────
 function setupEventListeners() {

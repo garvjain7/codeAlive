@@ -35,6 +35,7 @@ from core.mongodb import waitlist_collection
 from dotenv import load_dotenv
 import db.connection as db_conn
 
+
 load_dotenv()
 
 from contextlib import asynccontextmanager
@@ -482,6 +483,37 @@ async def save(
 @app.get("/f/{file_id}", response_class=HTMLResponse)
 async def public_file_view(request: Request, file_id: str):
     return await build_file_view_response(request, file_id)
+
+
+@app.get("/bundle", response_class=HTMLResponse)
+async def bundle_editor_view(request: Request):
+    """
+    Serve the local multi-file bundle editor page.
+    """
+    user_id = getattr(request.state, "user_id", None)
+    user_email = None
+
+    async with db_conn.pool.acquire() as conn:
+        if user_id:
+            user = await get_user_by_id(conn, uuid.UUID(user_id))
+            if user:
+                user_email = user["email"]
+
+        return templates.TemplateResponse(
+            "index.html",
+            {
+                "request": request,
+                "encoded": "",
+                "language": "text",
+                "highlights": None,
+                "user_id": user_id,
+                "user_email": user_email,
+                "is_protected": False,
+            },
+        )
+
+
+
 
 
 @app.get("/s/{code_id}", response_class=HTMLResponse)

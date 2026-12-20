@@ -51,11 +51,10 @@ async def get_bundle_by_code(conn, code: str, requester_id) -> Optional[dict]:
         return None
 
     bundle_dict = dict(bundle)
-    requester_uuid = UUID(str(requester_id))
+    requester_uuid = UUID(str(requester_id)) if requester_id else None
     bundle_dict["can_edit"] = (
-        bundle_dict["owner_id"] == requester_uuid
-        or bundle_dict["permission"] == "anyone"
-    )
+        requester_uuid is not None and bundle_dict["owner_id"] == requester_uuid
+    ) or bundle_dict["permission"] == "anyone"
 
     if bundle_dict["bundle_type"] == "text":
         file_rows = await conn.fetch(
@@ -117,6 +116,22 @@ async def update_bundle_permission(conn, code: str, owner_id, permission: str) -
     return dict(row) if row else None
 
 
+async def update_bundle_title(conn, code: str, owner_id, title: str) -> Optional[dict]:
+    row = await conn.fetchrow(
+        """
+        UPDATE bundles
+        SET title = $3, updated_at = now()
+        WHERE code = $1 AND owner_id = $2
+        RETURNING id, code, owner_id, title, updated_at
+        """,
+        code,
+        UUID(str(owner_id)),
+        title,
+    )
+    return dict(row) if row else None
+
+
+
 async def delete_bundle_by_code(conn, code: str, owner_id) -> Tuple[bool, List[str]]:
     """
     Deletes a user-owned bundle by code.
@@ -174,6 +189,14 @@ async def add_bundle_text_file(
         )
         if count >= 5:
             raise ValueError("Bundle already has 5 files")
+
+        dup = await conn.fetchval(
+            "SELECT COUNT(*) FROM bundle_text_files WHERE bundle_id = $1 AND LOWER(name) = LOWER($2)",
+            bundle_uuid,
+            name.strip(),
+        )
+        if dup > 0:
+            raise ValueError("A file with this name already exists in this bundle")
 
         position = count + 1
         row = await conn.fetchrow(

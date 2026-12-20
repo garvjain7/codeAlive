@@ -14,6 +14,8 @@
     <title>CodeAlive - Realtime Code Sharing Platform</title>
     <link rel="stylesheet" href="/static/css/theme.css?v=1.1" />
     <link rel="stylesheet" href="/static/css/style.css?v=1.1" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="/static/css/bundle.css?v=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700&display=swap"
@@ -44,6 +46,7 @@
       window.__IS_PROTECTED__ = "{{ 'true' if is_protected else 'false' }}" === "true";
       window.__CODE_ID__ = "{{ code_id | default('') }}";
       window.__USER_ID__ = "{{ user_id | default('') }}";
+      window.__BUNDLE_CAN_EDIT__ = {{ bundle_can_edit | default(false) | tojson }};
       window.__AUTO_OPEN_UPLOAD__ = "{{ auto_open_upload | default('false') }}" === "true";
     </script>
 
@@ -73,6 +76,7 @@
         {% endif %}
         
         <a href="/import" class="btn btn-ghost" style="text-decoration: none;">import file</a>
+        <button class="btn btn-ghost" id="createBundleBtn" title="Create a multi-file bundle"><i class="fa-solid fa-layer-group"></i> + bundle</button>
         <button class="btn btn-ghost" id="themeToggleBtn" style="padding: 0 8px; font-size: 16px;">🌓</button>
         <button class="btn btn-accent" id="shareBtn">share →</button>
       </div>
@@ -84,6 +88,10 @@
         <button class="side-btn" id="newBtn" title="New Snippet">
           <span class="icon">+</span>
           <span class="label">New Snippet</span>
+        </button>
+        <button class="side-btn" id="sideCreateBundleBtn" title="Create Bundle">
+          <span class="icon"><i class="fa-solid fa-layer-group"></i></span>
+          <span class="label">New Bundle</span>
         </button>
         <div class="side-divider"></div>
         <button class="side-btn" id="searchBtn" title="Search (Ctrl+F)">
@@ -109,8 +117,15 @@
       </div>
     </aside>
 
+    <!-- BUNDLE SIDEBAR TREE (Hidden in Single File Mode) -->
+    <aside id="bundle-tree-sidebar" class="bundle-tree-panel hidden"></aside>
+
     <!-- EDITOR -->
     <div id="editor-wrap">
+      <!-- BUNDLE TAB STRIP (Hidden in Single File Mode) -->
+      <div id="bundle-tab-strip" class="bundle-tab-strip hidden"></div>
+
+      <!-- WELCOME OVERLAY (sits above the editor container) -->
       <!-- WELCOME OVERLAY (sits above the editor container) -->
       <div id="welcome-overlay">
         <div class="welcome-card">
