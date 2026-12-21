@@ -1185,6 +1185,9 @@ a.fat-footer-link:hover svg {
   .features-grid, .usecases-grid { grid-template-columns: 1fr; }
   .feat-large { grid-column: auto; }
 
+  .hero-inner { grid-template-columns: minmax(0, 1fr); }
+  .hero-left { min-width: 0; width: 100%; }
+
   .hero-actions { flex-direction: column; width: 100%; gap: 12px; }
   .hero-actions a { width: 100%; justify-content: center; padding: 16px; }
 
