@@ -1,6 +1,7 @@
 /* static/features/bundle/bundle.js — CodeAlive Master Bundle Controller */
 
 import { BundleTreeUI, inferLanguageFromFileName, validateFileName } from "./bundle-tree.js";
+import { showShareBar, copyShareLink } from "../../core/ui.js";
 
 export class BundleController {
   constructor({ bundleType, treeContainer, tabContainer, onActiveFileChange, getCurrentEditorContent, showToast }) {
@@ -761,8 +762,8 @@ export class BundleController {
           if (!response.ok) { this.showToast("Failed to save bundle changes."); return; }
         }
       }
-      await navigator.clipboard.writeText(`${window.location.origin}/b/${this.state.bundleCode}`);
-      this.showToast("Bundle link copied.");
+      showShareBar(`${window.location.origin}/b/${this.state.bundleCode}`);
+      await copyShareLink();
       return;
     }
 
@@ -805,8 +806,8 @@ export class BundleController {
       }
       this.ui.updateState(this.state);
       window.history.pushState({}, "", `/b/${data.code}`);
-      navigator.clipboard.writeText(`${window.location.origin}/b/${data.code}`);
-      this.showToast(`Bundle shared! Link copied: /b/${data.code}`);
+      showShareBar(`${window.location.origin}/b/${data.code}`);
+      await copyShareLink();
     } catch (e) {
       console.error("[BundleController] Error sharing bundle:", e);
       this.showToast("An error occurred while sharing the bundle.");

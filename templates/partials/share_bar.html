@@ -1,0 +1,18 @@
+<!-- Shared link panel used by the editor and bundle viewer. -->
+<section id="share-bar" aria-label="Share link" inert>
+  <div class="share-panel-heading">
+    <span class="share-panel-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+    </span>
+    <div class="share-panel-title"><strong>Share link</strong><span>Ready to send</span></div>
+    <button type="button" id="closeShareBar" class="share-panel-close" aria-label="Close share link">×</button>
+  </div>
+  <div class="share-panel-actions">
+    <input id="shareUrl" type="text" aria-label="Share URL" readonly />
+    <button type="button" class="btn btn-accent" id="copyBtn">Copy link</button>
+  </div>
+  <div class="share-panel-footer">
+    <span id="shareCopyStatus" role="status" aria-live="polite">Anyone with access can open this link.</span>
+    <a id="openShareLink" target="_blank" rel="noopener noreferrer">Open ↗</a>
+  </div>
+</section>

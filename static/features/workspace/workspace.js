@@ -9,6 +9,8 @@ import { translateError } from '../../core/error-service.js';
 
 // ── STATE ──────────────────────────────────────────────────
 let currentView = 'created';
+let selectedLanguage = null;
+const languageColors = ['#3fe0a0', '#60a5fa', '#c084fc', '#f5b65c', '#8492a6'];
 let allData = {
   created: [],
   accessed: [],
@@ -71,6 +73,7 @@ async function fetchData() {
     }
 
     // Initial render
+    renderLanguageMix();
     renderView(currentView);
 
   } catch (error) {
@@ -91,6 +94,56 @@ function renderView(view) {
   currentView = view;
   applySearch();
   updateActiveStates(view);
+}
+
+function renderLanguageMix() {
+  const section = document.getElementById('languageMix');
+  const track = document.getElementById('languageMixTrack');
+  const legend = document.getElementById('languageMixLegend');
+  const clear = document.getElementById('clearLanguageFilter');
+  if (!section || !track || !legend || !clear) return;
+  const counts = new Map();
+  for (const snippet of allData.created) {
+    const language = snippet.language || 'text';
+    counts.set(language, (counts.get(language) || 0) + 1);
+  }
+  const languages = [...counts].sort((a, b) => b[1] - a[1]);
+  section.hidden = languages.length === 0;
+  track.replaceChildren();
+  legend.replaceChildren();
+  const total = allData.created.length;
+  languages.forEach(([language, count], index) => {
+    const color = languageColors[Math.min(index, languageColors.length - 1)];
+    const segment = document.createElement('span');
+    segment.style.flexGrow = String(count);
+    segment.style.background = color;
+    track.append(segment);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'language-filter';
+    button.style.setProperty('--language-color', color);
+    button.dataset.language = language;
+    button.setAttribute('aria-pressed', String(selectedLanguage === language));
+    button.textContent = `${language} · ${count}`;
+    button.addEventListener('click', () => {
+      selectedLanguage = selectedLanguage === language ? null : language;
+      if (selectedLanguage) renderView('created');
+      else renderView(currentView);
+      syncLanguageFilter();
+    });
+    legend.append(button);
+  });
+  track.setAttribute('data-total', String(total));
+  clear.onclick = () => { selectedLanguage = null; syncLanguageFilter(); renderView(currentView); };
+  syncLanguageFilter();
+}
+
+function syncLanguageFilter() {
+  document.querySelectorAll('.language-filter').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.language === selectedLanguage));
+  });
+  const clear = document.getElementById('clearLanguageFilter');
+  if (clear) clear.hidden = !selectedLanguage;
 }
 
 function updateActiveStates(view) {
@@ -131,7 +184,9 @@ function applySearch() {
     return;
   }
 
-  const currentList = allData[currentView];
+  const currentList = currentView === 'created' && selectedLanguage
+    ? allData.created.filter(s => (s.language || 'text') === selectedLanguage)
+    : allData[currentView];
   if (!query) { renderSnippetCards(currentList); return; }
 
   const filtered = currentList.filter(s => {

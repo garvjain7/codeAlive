@@ -2,10 +2,8 @@
 import {
   shareBtn,
   createShare,
-  copyBtn,
   copyCodeBtn,
   newBtn,
-  shareUrl,
   customCode,
   searchBtn,
 } from "../core/dom.js";
@@ -158,10 +156,6 @@ createShare.addEventListener("click", async () => {
 });
 
 // ── 18. COPY ─────────────────────────────────────────────────────────────────
-
-copyBtn.addEventListener("click", () => {
-  navigator.clipboard.writeText(shareUrl.value).then(showToast);
-});
 
 copyCodeBtn.addEventListener("click", async () => {
   const { view } = await import("../core/dom.js");

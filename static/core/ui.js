@@ -103,13 +103,49 @@ export function updateLangBadge({ status, language }) {
 export function showShareBar(url) {
   if (!shareUrl || !shareBar) return;
   shareUrl.value = url;
+  const openLink = document.getElementById("openShareLink");
+  if (openLink) openLink.href = url;
+  resetShareFeedback();
+  shareBar.inert = false;
   shareBar.classList.add("visible");
 }
 
 export function hideShareBar() {
   if (!shareBar) return;
   shareBar.classList.remove("visible");
+  shareBar.inert = true;
 }
+
+let shareFeedbackTimer;
+function resetShareFeedback() {
+  clearTimeout(shareFeedbackTimer);
+  shareBar?.classList.remove("copied");
+  const button = document.getElementById("copyBtn");
+  const status = document.getElementById("shareCopyStatus");
+  if (button) button.textContent = "Copy link";
+  if (status) status.textContent = "Anyone with access can open this link.";
+}
+
+export async function copyShareLink() {
+  if (!shareUrl?.value) return;
+  const button = document.getElementById("copyBtn");
+  const status = document.getElementById("shareCopyStatus");
+  try {
+    await navigator.clipboard.writeText(shareUrl.value);
+    resetShareFeedback();
+    shareBar?.classList.add("copied");
+    if (button) button.textContent = "✓ Copied";
+    if (status) status.textContent = "Link copied to clipboard.";
+    shareFeedbackTimer = setTimeout(resetShareFeedback, 2200);
+  } catch {
+    shareUrl.focus();
+    shareUrl.select();
+    if (status) status.textContent = "Copy unavailable. Select and copy the link manually.";
+  }
+}
+
+document.getElementById("copyBtn")?.addEventListener("click", copyShareLink);
+document.getElementById("closeShareBar")?.addEventListener("click", hideShareBar);
 
 // ── Edit warning ──────────────────────────────────────────────────────────────
 

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/static/css/style.css?v=1.1" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="/static/css/bundle.css?v=1.0" />
+    <link rel="stylesheet" href="/static/css/share-panel.css?v=1" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
@@ -74,12 +75,14 @@
       </div>
     </main>
 
+    {% include 'partials/share_bar.html' %}
+
     <!-- TOAST -->
     <div id="toast"></div>
 
     <script type="module">
       import { BundleController } from "/static/features/bundle/bundle.js";
-      import { showToast } from "/static/core/ui.js";
+      import { showToast, showShareBar, copyShareLink } from "/static/core/ui.js";
 
       const bundleCode = "{{ code }}";
       const bundleType = "{{ bundle.bundle_type }}";
@@ -114,8 +117,8 @@
       window.__bundleCtrl.loadSharedBundle(bundleCode);
 
       document.getElementById("bundleShareBtn")?.addEventListener("click", () => {
-        navigator.clipboard.writeText(window.location.href);
-        showToast("Bundle link copied to clipboard!");
+        showShareBar(window.location.href);
+        copyShareLink();
       });
     </script>
   </body>
