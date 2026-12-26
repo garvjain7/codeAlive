@@ -1,83 +1,46 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CodeAlive is a real-time collaborative coding platform where developers can code together, share sessions, and collaborate instantly." />
-    <meta name="google-site-verification" content="ea83WnXtdNRmXKKzvfTx9xfJeVKtxGbNgeumq_eiRSk" />
-    <meta name="google-site-verification" content="NLcoGDSaxNXHirIutPY2zIK0qpIR3pDcBgH8tvo_MeQ" />
-    <meta name="keywords" content="code editor, collaborative coding, real-time coding, online IDE, CodeAlive" />
-    <meta property="og:title" content="Login to CodeAlive | Access Your Workspace" />
-    <meta property="og:description" content="Code sharing platform. Paste->Share->Access" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://codealive.onrender.com" />
-    <title>Login to CodeAlive | Access Your Workspace</title>
-    <link rel="stylesheet" href="/static/css/theme.css?v=1.1" />
-    <link rel="stylesheet" href="/static/css/home.css?v=1.1" />
-    <link rel="stylesheet" href="/static/css/auth.css?v=1.1" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet" />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-SQXHZCDKRS"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-SQXHZCDKRS');
-    </script>
-  </head>
-  <body class="auth-body">
-    <div class="auth-glow-green"></div>
-    <div class="auth-glow-blue"></div>
+{% extends "auth_base.html" %}
 
-    <div class="auth-container">
-      <div class="auth-header">
-        <a href="/" class="auth-logo">
-          <span class="logo-pulse"></span>
-          Code<span class="logo-dim">Alive</span>
-        </a>
-        <h1 class="auth-title">Welcome <em>back.</em></h1>
+{% block title %}Login to CodeAlive | Access Your Workspace{% endblock %}
+{% block og_title %}Login to CodeAlive | Access Your Workspace{% endblock %}
+
+{% block aside_eyebrow %}// welcome back{% endblock %}
+{% block aside_title %}Your code,<br /><em>right where you left it.</em>{% endblock %}
+
+{% block heading %}<h1 class="auth-title">Welcome <em>back.</em></h1>{% endblock %}
+
+{% block form %}
+<form id="loginForm" class="auth-form" style="--i:1">
+  <div class="form-group">
+    <label for="identifier">Email or Username</label>
+    <input type="text" id="identifier" class="auth-input" placeholder="Enter your credentials" autocomplete="username" required>
+  </div>
+  <div class="form-group">
+    <label for="password">Password</label>
+    <input type="password" id="password" class="auth-input" placeholder="••••••••" autocomplete="current-password" required>
+  </div>
+  <button type="submit" class="btn-primary auth-btn">Sign In</button>
+</form>
+{% endblock %}
+
+{% block links %}
+<a href="#" id="openForgotPassword">Forgot Password?</a>
+<a href="/signup?next={{ request.query_params.get('next', '') }}">No existing account? <strong>Create one</strong></a>
+{% endblock %}
+
+{% block modals %}
+<!-- Forgot Password Modal -->
+<div id="modalOverlay" class="auth-modal-overlay">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+    <button id="closeModal" class="modal-close" aria-label="Close">&times;</button>
+    <h2 class="modal-title" id="forgotTitle">Reset Password</h2>
+    <p class="modal-desc">Enter your email address and we'll send you a link to reset your password.</p>
+    <form id="forgotPasswordForm" class="auth-form">
+      <div class="form-group">
+        <label for="forgotEmail">Email Address</label>
+        <input type="email" id="forgotEmail" class="auth-input" placeholder="name@example.com" required>
       </div>
-
-      <form id="loginForm" class="auth-form">
-        <div class="form-group">
-          <label for="identifier">Email or Username</label>
-          <input type="text" id="identifier" class="auth-input" placeholder="Enter your credentials" required>
-        </div>
-        <div class="form-group">
-          <input type="password" id="password" class="auth-input" placeholder="••••••••" required>
-        </div>
-        <button id="themeToggle" class="btn-ghost-sm" type="button" style="margin-top: 10px; width: fit-content; align-self: center; font-size: 16px; cursor: pointer;">🌓</button>
-        <button type="submit" class="btn-primary auth-btn">Sign In</button>
-      </form>
-
-      <div class="auth-links">
-        <a href="#" id="openForgotPassword">Forgot Password?</a>
-        <a href="/signup?next={{ request.query_params.get('next', '') }}">No existing account? <strong>Create one</strong></a>
-      </div>
-    </div>
-
-    <!-- ERROR BAR -->
-    <div id="error-bar"></div>
-
-    <!-- Forgot Password Modal -->
-    <div id="modalOverlay" class="auth-modal-overlay">
-      <div class="auth-modal">
-        <button id="closeModal" class="modal-close">&times;</button>
-        <h2 class="modal-title">Reset Password</h2>
-        <p class="modal-desc">Enter your email address and we'll send you a link to reset your password.</p>
-        <form id="forgotPasswordForm" class="auth-form">
-          <div class="form-group">
-            <label for="forgotEmail">Email Address</label>
-            <input type="email" id="forgotEmail" class="auth-input" placeholder="name@example.com" required>
-          </div>
-          <button type="submit" class="btn-primary auth-btn">Send Reset Link</button>
-        </form>
-      </div>
-    </div>
-
-    <script type="module" src="/static/core/theme.js"></script>
-    <script type="module" src="/static/features/auth/auth.js"></script>
-  </body>
-</html>
-
+      <button type="submit" class="btn-primary auth-btn">Send Reset Link</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

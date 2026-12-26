@@ -1,4 +1,4 @@
-import { showError, showToast } from "../../core/ui.js";
+import { showError } from "../../core/ui.js";
 import { BundleController } from "../bundle/bundle.js";
 
 const dataEl = document.getElementById("import-data");

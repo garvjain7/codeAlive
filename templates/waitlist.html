@@ -13,9 +13,9 @@
     <meta property="og:url" content="https://codealive.onrender.com/waitlist" />
     <title>Join the Waitlist — CodeAlive Collaboration</title>
 
-    <link rel="stylesheet" href="/static/css/theme.css" />
-    <link rel="stylesheet" href="/static/css/home.css" />
-    <link rel="stylesheet" href="/static/css/waitlist.css" />
+    <link rel="stylesheet" href="/static/css/theme.css?v=1.2" />
+    <link rel="stylesheet" href="/static/css/premium.css?v=2.0" />
+    <link rel="stylesheet" href="/static/css/waitlist.css?v=2.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet" />
 
@@ -28,194 +28,67 @@
       gtag('config', 'G-SQXHZCDKRS');
     </script>
   </head>
+  <body class="wl-body">
+    <div class="wl-bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grid"></i></div>
 
-  <body>
-
-    <!-- ── NAVBAR ──────────────────────────────────────────────────── -->
-    <nav id="navbar">
-      <a href="/" class="nav-logo">
-        <span class="logo-pulse"></span>
-        Code<span class="logo-dim">Alive</span>
-      </a>
-
-      <ul class="nav-links">
-        <li><a href="/#features">Features</a></li>
-        <li><a href="/#how-it-works">How it works</a></li>
-        <li><a href="/#collab">Collaboration</a></li>
-      </ul>
-
-      <div class="nav-right">
+    <header class="wl-nav">
+      <a href="/" class="nav-logo"><span class="logo-pulse"></span>Code<span class="logo-dim">Alive</span></a>
+      <div class="wl-nav-right">
         <a href="/editor" class="btn-ghost-sm">Open Editor</a>
-        <a href="/" class="btn-green-sm">← Back to Home</a>
-        <button id="themeToggle" class="btn-ghost-sm" style="padding: 0 8px; font-size: 16px; cursor: pointer;">🌓</button>
-        
-        <button id="mobile-menu-toggle" aria-label="Toggle Menu">
-          <span class="bar"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
-        </button>
+        <a href="/" class="btn-green-sm">&larr; Home</a>
+        <button id="themeToggle" class="btn-ghost-sm" type="button" aria-label="Toggle light and dark theme">🌓</button>
       </div>
-    </nav>
+    </header>
 
-    <!-- ── MOBILE NAV OVERLAY ────────────────────────────────────── -->
-    <div id="mobile-nav-overlay">
-      <div class="m-nav-header">
-        <a href="/" class="nav-logo">
-          <span class="logo-pulse"></span>
-          Code<span class="logo-dim">Alive</span>
-        </a>
-      </div>
-      <div class="m-nav-links">
-        <a href="/#features" class="m-link">Features</a>
-        <a href="/#how-it-works" class="m-link">How it works</a>
-        <a href="/#collab" class="m-link">Collaboration</a>
-        <a href="/editor" class="m-link-cta">Open Editor ↗</a>
-        <a href="/" class="m-link-cta primary">← Back to Home</a>
-      </div>
-    </div>
-
-    <!-- ── WAITLIST HERO ───────────────────────────────────────────── -->
     <main id="waitlist-hero">
-      <div class="hero-grid-bg"></div>
-      <div class="hero-glow-blue"></div>
-      
-      <div class="waitlist-container reveal">
-        <div class="hero-eyebrow">
-          <span class="eyebrow-dot"></span>
-          Coming Soon
-        </div>
-        
-        <h1>Collaborative Code Sharing<br>is <em>Coming Soon</em></h1>
-        
+      <div class="waitlist-container">
+        <p class="eyebrow"><span class="dot"></span>Coming soon</p>
+
+        <h1>Code together,<br /><em>live.</em></h1>
+
         <p class="waitlist-sub">
-          Create rooms, invite others, and write code together in real time.<br>
-          Be the first to know when collaborative coding launches on CodeAlive.
+          Create a room, share the link, and write code together in real time &mdash; live cursors included.
+          Be the first to know when collaborative rooms launch on CodeAlive.
         </p>
+
+        <div class="wl-chips" aria-hidden="true">
+          <span>live cursors</span><span>persistent room URLs</span><span>30+ languages</span>
+        </div>
 
         <form id="waitlist-form" class="waitlist-form">
           <div class="input-group">
-            <input 
-              type="email" 
-              id="email" 
-              name="email" 
-              placeholder="Enter your email address" 
-              required
-              autocomplete="email"
-            >
+            <input type="email" id="email" name="email" placeholder="you@example.com" aria-label="Email address" required autocomplete="email">
             <button type="submit" id="submit-btn" class="btn-primary">
               <span class="btn-text">Join Waitlist</span>
               <span class="loader hidden"></span>
             </button>
           </div>
           <p class="form-note">No spam. Only launch updates.</p>
-          <div class="form-footer-actions">
-            <a href="/" class="btn-link-sm">← Back to Home</a>
-          </div>
         </form>
 
         <div id="success-state" class="success-state hidden">
           <div class="success-icon">🚀</div>
           <h3>You're on the waitlist!</h3>
-          <p>We’ll notify you as soon as collaborative rooms go live.</p>
-          <a href="/" class="btn-ghost-sm">← Back to home</a>
+          <p>We&rsquo;ll notify you as soon as collaborative rooms go live.</p>
+          <a href="/" class="btn-outline">&larr; Back to home</a>
         </div>
 
-        <div id="error-message" class="error-message hidden">
+        <div id="error-message" class="error-message hidden" role="alert">
           Something went wrong. Please try again.
         </div>
       </div>
     </main>
 
-    <!-- ── FAT FOOTER ───────────────────────────────────────────────── -->
-    <footer id="footer">
-      <div class="footer-container">
-        <div class="fat-footer-grid">
-          
-          <!-- Column 1: Product -->
-          <div class="fat-footer-col">
-            <h4 class="fat-footer-heading">Product</h4>
-            <ul class="fat-footer-links">
-              <li><a href="/features" class="fat-footer-link">Features</a></li>
-              <li><a href="/file-sharing" class="fat-footer-link">File Sharing</a></li>
-              <li><a href="/collaboration" class="fat-footer-link">Collaboration</a></li>
-              <li><a href="/snippets" class="fat-footer-link">Code Snippets</a></li>
-              <li><a href="/pricing" class="fat-footer-link">Pricing</a></li>
-              <li><a href="/changelog" class="fat-footer-link">Changelog</a></li>
-              <li><span class="fat-footer-link-disabled">Roadmap</span></li>
-            </ul>
-          </div>
-
-          <!-- Column 2: Resources -->
-          <div class="fat-footer-col">
-            <h4 class="fat-footer-heading">Resources</h4>
-            <ul class="fat-footer-links">
-              <li><a href="/docs" class="fat-footer-link">Documentation</a></li>
-              <li><a href="/blog" class="fat-footer-link">Blog</a></li>
-              <li><span class="fat-footer-link-disabled">Community</span></li>
-              <li><span class="fat-footer-link-disabled">Help Center</span></li>
-              <li><span class="fat-footer-link-disabled">Status Page</span></li>
-            </ul>
-          </div>
-
-          <!-- Column 3: About (Solo Founder) -->
-          <div class="fat-footer-col">
-            <h4 class="fat-footer-heading">About</h4>
-            <ul class="fat-footer-links">
-              <li><a href="/about" class="fat-footer-link">My Story</a></li>
-              <li><a href="mailto:contact@codealive.dev" class="fat-footer-link">Contact</a></li>
-              <li><a href="/privacy" class="fat-footer-link">Privacy Policy</a></li>
-              <li><a href="/terms" class="fat-footer-link">Terms of Service</a></li>
-            </ul>
-          </div>
-
-          <!-- Column 4: Connect -->
-          <div class="fat-footer-col">
-            <h4 class="fat-footer-heading">Connect</h4>
-            <ul class="fat-footer-links">
-              <li>
-                <a href="https://github.com/garvjain7" class="fat-footer-link" aria-label="GitHub" target="_blank" rel="noopener">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                  GitHub
-                </a>
-              </li>
-              <li>
-                <a href="https://x.com" class="fat-footer-link" aria-label="Twitter / X" target="_blank" rel="noopener">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                  Twitter / X
-                </a>
-              </li>
-              <li>
-                <a href="https://linkedin.com" class="fat-footer-link" aria-label="LinkedIn" target="_blank" rel="noopener">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.25V10.9H6.46M7.86 6.75a1.47 1.47 0 1 0 0 2.94 1.47 1.47 0 0 0 0-2.94z"/></svg>
-                  LinkedIn
-                </a>
-              </li>
-              <li><span class="fat-footer-link-disabled">Sponsor / Support</span></li>
-            </ul>
-          </div>
-
-        </div>
-
-        <!-- Bottom Bar -->
-        <div class="fat-footer-bottom">
-          <div class="fat-footer-copy">
-            &copy; 2026 CodeAlive. Built by Garv Jain.
-          </div>
-          <div class="fat-footer-status">
-            <span class="status-pulse-dot"></span> Status: Operational
-          </div>
-          <div class="fat-footer-powered">
-            Powered by Neon, Cloudflare &amp; Render
-          </div>
-        </div>
-
-      </div>
+    <footer class="wl-foot">
+      <span>&copy; 2026 CodeAlive. Built by Garv Jain.</span>
+      <nav aria-label="Footer">
+        <a href="/">Home</a><a href="/editor">Editor</a><a href="/login">Login</a>
+        <a href="https://github.com/garvjain7" target="_blank" rel="noopener">GitHub</a>
+        <a href="mailto:contact@codealive.dev">Contact</a>
+      </nav>
     </footer>
 
-    <script src="/static/pages/mobile-nav.js"></script>
-    <script type="module" src="/static/core/theme.js"></script>
-    <script src="/static/pages/home.js"></script>
+    <script type="module" src="/static/core/theme-toggle.js"></script>
     <script src="/static/pages/waitlist.js"></script>
   </body>
 </html>
-

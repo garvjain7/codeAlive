@@ -10,7 +10,7 @@
   --blue:         #5ba3ff;
   --blue-dim:     rgba(91, 163, 255, 0.1);
   --mono:         'JetBrains Mono', monospace;
-  --serif:        'Syne', sans-serif;
+  --serif:        'Fraunces', Georgia, serif;
   --radius:       8px;
   --radius-lg:    12px;
   --nav-h:        64px;
@@ -324,3 +324,52 @@ body {
   .section-header h1 { font-size: 22px; }
   .stat-value { font-size: 24px; }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PREMIUM SKIN — same language as the home page, kept calm:
+   serif display type, soft glass, green accent glow, one easing.
+═══════════════════════════════════════════════════════════════ */
+:root { --ease: cubic-bezier(0.16, 1, 0.3, 1); --accent-glow: rgba(63,224,160,.12); }
+
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 40% at 85% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 0% 100%, rgba(91,163,255,.08), transparent 70%);
+}
+.workspace-layout, #top-nav { position: relative; z-index: 1; }
+#top-nav { position: fixed; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+
+.logo { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -.01em; }
+.logo span { color: var(--text-muted); }
+
+.sidebar { background: color-mix(in srgb, var(--bg2) 70%, transparent); backdrop-filter: blur(14px); }
+.btn-new-snippet { border-radius: 999px; transition: transform .3s var(--ease), box-shadow .3s; }
+.btn-new-snippet:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -10px var(--accent); }
+.tree-item { border-radius: 10px; transition: background .2s, color .2s, transform .3s var(--ease); }
+.tree-item:hover { transform: translateX(3px); }
+
+.section-header h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(2rem, 3.6vw, 3rem); letter-spacing: -.03em; line-height: 1.05; }
+
+.stat-card { position: relative; overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--border2); transition: transform .4s var(--ease), border-color .3s; }
+.stat-card::after { content: ""; position: absolute; inset: auto -30% -60% auto; width: 70%; height: 90%; background: radial-gradient(circle, var(--accent-glow), transparent 70%); opacity: 0; transition: opacity .4s; }
+.stat-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border2)); }
+.stat-card:hover::after { opacity: 1; }
+.stat-value { font-family: var(--serif); font-weight: 300; font-size: clamp(2.2rem, 3vw, 3rem); letter-spacing: -.03em; }
+
+.action-btn { border-radius: 999px; transition: transform .3s var(--ease), border-color .2s, color .2s, background .2s; }
+.action-btn:hover:not(.disabled) { transform: translateY(-2px); }
+
+.tab-btn { transition: color .2s; }
+.snippet-card { border-radius: 16px; background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--border2); transition: transform .4s var(--ease), border-color .3s, box-shadow .4s; animation: cardIn .6s var(--ease) both; }
+.snippet-card:nth-child(2) { animation-delay: .05s; } .snippet-card:nth-child(3) { animation-delay: .1s; }
+.snippet-card:nth-child(4) { animation-delay: .15s; } .snippet-card:nth-child(n+5) { animation-delay: .2s; }
+.snippet-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 40%, var(--border2)); box-shadow: 0 24px 50px -28px var(--shadow); }
+.snippet-title { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; letter-spacing: -.01em; }
+.progress-fill { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #5ba3ff)); }
+.empty-state h3 { font-family: var(--serif); font-weight: 300; font-size: 1.8rem; letter-spacing: -.02em; }
+.dropdown-menu, .action-menu { border-radius: 14px; backdrop-filter: blur(16px); }
+#toast { border-radius: 999px; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .snippet-card { animation: none; } .btn-new-snippet:hover, .tree-item:hover, .stat-card:hover, .snippet-card:hover, .action-btn:hover:not(.disabled) { transform: none; } }
