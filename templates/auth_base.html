@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CodeAlive is a real-time collaborative coding platform where developers can code together, share sessions, and collaborate instantly." />
+    <meta name="google-site-verification" content="ea83WnXtdNRmXKKzvfTx9xfJeVKtxGbNgeumq_eiRSk" />
+    <meta name="google-site-verification" content="NLcoGDSaxNXHirIutPY2zIK0qpIR3pDcBgH8tvo_MeQ" />
+    <meta name="keywords" content="code editor, collaborative coding, real-time coding, online IDE, CodeAlive" />
+    <meta property="og:title" content="{% block og_title %}{% endblock %}" />
+    <meta property="og:description" content="Code sharing platform. Paste->Share->Access" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://codealive.onrender.com" />
+    <title>{% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/theme.css?v=1.2" />
+    <link rel="stylesheet" href="/static/css/premium.css?v=2.0" />
+    <link rel="stylesheet" href="/static/css/auth.css?v=2.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet" />
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-SQXHZCDKRS"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-SQXHZCDKRS');
+    </script>
+  </head>
+  <body class="auth-body">
+    <div class="auth-bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grid"></i></div>
+
+    <button id="themeToggle" class="auth-theme" type="button" aria-label="Toggle light and dark theme">🌓</button>
+
+    <main class="auth-shell">
+
+      <!-- Decorative side: brand statement + a live-feeling code window -->
+      <aside class="auth-aside" aria-hidden="true">
+        <div class="aside-copy">
+          <p class="eyebrow">{% block aside_eyebrow %}// welcome{% endblock %}</p>
+          <h2 class="aside-title">{% block aside_title %}Share code that<br /><em>stays alive.</em>{% endblock %}</h2>
+        </div>
+
+        <div class="win aside-win">
+          <div class="win-bar">
+            <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+            <span class="win-tab active">my-bug.py</span>
+            <span class="win-lang">Python</span>
+          </div>
+          <pre class="win-code"><code><span class="ln" style="--i:0"><span class="k">def</span> <span class="f">greet</span><span class="p">(</span>name<span class="p">):</span></span>
+<span class="ln" style="--i:1">    <span class="k">return</span> <span class="s">f"hello {name}"</span></span>
+<span class="ln" style="--i:2"> </span>
+<span class="ln hl-line" style="--i:3"><span class="f">print</span><span class="p">(</span><span class="f">greet</span><span class="p">(</span><span class="s">"dev"</span><span class="p">))</span><i class="caret"></i></span></code></pre>
+          <div class="win-share">
+            <span class="share-k">link</span>
+            <span class="share-url">codealive.onrender.com/<b>my-bug</b></span>
+          </div>
+        </div>
+
+        <p class="aside-foot">Paste <span>→</span> Share <span>→</span> Access</p>
+      </aside>
+
+      <section class="auth-panel">
+        <div class="auth-container">
+          <div class="auth-header">
+            <a href="/" class="auth-logo">
+              <span class="logo-pulse"></span>
+              Code<span class="logo-dim">Alive</span>
+            </a>
+            {% block heading %}{% endblock %}
+          </div>
+
+          {% block form %}{% endblock %}
+
+          <div class="auth-links">
+            {% block links %}{% endblock %}
+          </div>
+        </div>
+      </section>
+    </main>
+
+    {% block modals %}{% endblock %}
+
+    <!-- ERROR BAR / TOAST (used by core/ui.js) -->
+    <div id="error-bar"></div>
+    <div id="toast"></div>
+
+    <script type="module" src="/static/core/theme-toggle.js"></script>
+    <script type="module" src="/static/features/auth/auth.js"></script>
+  </body>
+</html>

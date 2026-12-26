@@ -13,9 +13,9 @@
     <meta property="og:url" content="https://codealive.onrender.com/profile" />
     <title>CodeAlive Profile | Manage Account Details</title>
     <link rel="stylesheet" href="/static/css/theme.css">
-    <link rel="stylesheet" href="/static/css/profile.css">
+    <link rel="stylesheet" href="/static/css/profile.css?v=2.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&display=swap" rel="stylesheet">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SQXHZCDKRS"></script>
     <script>
@@ -50,10 +50,10 @@
             </div>
 
             <div class="action-stack">
-                <button class="btn-secondary">Edit Account</button>
-                <button class="btn-secondary">Privacy & Security</button>
+                <button class="btn-secondary" id="btnEdit" type="button">Edit Account</button>
+                <button class="btn-secondary" id="btnSecurity" type="button">Privacy &amp; Security</button>
                 <a href="/auth/logout" class="btn-secondary" style="color: var(--error);">Logout</a>
-                <button class="btn-danger-text">Delete account permanently</button>
+                <button class="btn-danger-text" id="btnDelete" type="button">Delete account permanently</button>
             </div>
         </aside>
 
@@ -98,16 +98,28 @@
             <section class="danger-box">
                 <h3>Export Data</h3>
                 <p>Download a full archive of all your snippets in JSON format for offline backup.</p>
-                <button class="btn-secondary" style="width: auto;">Request Archive</button>
+                <button class="btn-secondary" id="btnExport" type="button" style="width: auto;">Request Archive</button>
             </section>
         </main>
+    </div>
+
+    <!-- ACCOUNT DIALOG (edit / password / delete) -->
+    <div id="acctOverlay" class="acct-overlay" aria-hidden="true">
+        <div class="acct-modal" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+            <button type="button" id="acctClose" class="acct-close" aria-label="Close">&times;</button>
+            <h2 id="acctTitle" class="acct-title"></h2>
+            <p id="acctDesc" class="acct-desc"></p>
+            <form id="acctForm" class="acct-form" novalidate></form>
+            <p id="acctError" class="acct-error" role="alert"></p>
+        </div>
     </div>
 
     <!-- TOAST -->
     <div id="toast">Update successful</div>
 
-    <script type="module" src="/static/core/theme.js"></script>
+    <script type="module" src="/static/core/theme-toggle.js"></script>
     <script type="module" src="/static/features/profile/profile.js"></script>
+    <script type="module" src="/static/features/profile/profile-actions.js"></script>
 </body>
 </html>
 

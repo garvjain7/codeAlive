@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>{{ title }} | CodeAlive</title>
+    <link rel="stylesheet" href="/static/css/theme.css?v=1.2" />
+    <link rel="stylesheet" href="/static/css/premium.css?v=2.0" />
+    <link rel="stylesheet" href="/static/css/waitlist.css?v=2.1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet" />
+  </head>
+  <body class="wl-body err-body">
+    <div class="wl-bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grid"></i></div>
+
+    <header class="wl-nav">
+      <a href="/" class="nav-logo"><span class="logo-pulse"></span>Code<span class="logo-dim">Alive</span></a>
+      <div class="wl-nav-right">
+        <button id="themeToggle" class="btn-ghost-sm" type="button" aria-label="Toggle light and dark theme">🌓</button>
+      </div>
+    </header>
+
+    <main id="waitlist-hero">
+      <div class="waitlist-container">
+        <p class="eyebrow"><span class="dot"></span>Error {{ status }}</p>
+        <h1 class="err-title">{{ title }}</h1>
+        <p class="waitlist-sub">{{ message }}</p>
+        <div class="err-actions">
+          <a href="/editor" class="btn-primary">Paste your own code &rarr;</a>
+          <a href="/" class="btn-outline">Back to home</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="wl-foot">
+      <span>&copy; 2026 CodeAlive. Built by Garv Jain.</span>
+      <nav aria-label="Footer"><a href="/">Home</a><a href="/editor">Editor</a><a href="/login">Login</a></nav>
+    </footer>
+
+    <script type="module" src="/static/core/theme-toggle.js"></script>
+  </body>
+</html>

@@ -16,13 +16,13 @@
     <title>{% if filename %}CodeAlive — {{ filename }}{% else %}CodeAlive — File Import &amp; Preview{% endif %}</title>
 
     <link rel="stylesheet" href="/static/css/theme.css?v=1.3" />
-    <link rel="stylesheet" href="/static/css/style.css?v=1.3" />
-    <link rel="stylesheet" href="/static/css/home.css?v=1.3" />
+    <link rel="stylesheet" href="/static/css/style.css?v=2.1" />
+    <link rel="stylesheet" href="/static/css/premium.css?v=2.0" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="/static/css/bundle.css?v=1.0" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300&display=swap" rel="stylesheet" />
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SQXHZCDKRS"></script>
@@ -311,7 +311,7 @@
       data-preview-size="{{ size_bytes if size_bytes is not none else 0 }}"
     ></script>
     <script id="import-preview-text" type="text/plain">{{ (preview_text or '') | safe }}</script>
-    <script type="module" src="/static/features/file/import.js"></script>
+    <script type="module" src="/static/features/file/import.js?v=2.1"></script>
   </body>
 </html>
 

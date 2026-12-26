@@ -2,6 +2,8 @@ from fastapi import FastAPI, Request, Form, HTTPException, BackgroundTasks
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
+from fastapi.exception_handlers import http_exception_handler
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel
 
 import asyncio
@@ -104,6 +106,31 @@ app.mount(
     StaticFiles(directory=os.path.join(BASE_DIR, "static")),
     name="static",
 )
+
+
+# ── Friendly error pages ─────────────────────────────────────────────
+# Browsers that open a dead/expired/blocked link get a styled page.
+# API calls, fetch() and non-navigation requests keep the JSON response.
+_ERROR_COPY = {
+    404: ("Link not found", "This link doesn't exist, or it was removed by its owner."),
+    410: ("This link has expired", "Shared links don't last forever. Ask the sender to share it again."),
+    403: ("Access blocked", "Too many wrong attempts. Please wait a while and try again."),
+}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def friendly_http_error(request: Request, exc: StarletteHTTPException):
+    path = request.url.path
+    wants_html = "text/html" in request.headers.get("accept", "")
+    is_api = path.startswith(("/api/", "/auth/", "/static/", "/ws"))
+    if exc.status_code in _ERROR_COPY and wants_html and not is_api and request.method == "GET":
+        title, message = _ERROR_COPY[exc.status_code]
+        return templates.TemplateResponse(
+            "error.html",
+            {"request": request, "status": exc.status_code, "title": title, "message": message},
+            status_code=exc.status_code,
+        )
+    return await http_exception_handler(request, exc)
 
 
 # ── Highlights sanitiser ──────────────────────────────────────────────────────
@@ -536,8 +563,10 @@ async def view_snippet(request: Request, code_id: str):
         
         # Check if it's a user snippet (REQUIRES LOGIN)
         if snippet["type"] == "user":
-            # If not logged in, redirect to login page for ANY user snippet
-            if not user_id:
+            # Password-protected links ask for the password right away, even for
+            # visitors who are not signed in (the password is the key).
+            # Any other user snippet still requires login.
+            if not user_id and not snippet["is_password_protected"]:
                 return RedirectResponse(url=f"/login?next={request.url.path}")
 
             # Check if it has expired

@@ -1,191 +1,72 @@
-/* ═══════════════════════════════════════════════════════════════
-   CodeAlive — waitlist.css
-   Serves: templates/waitlist.html
-   Aesthetic: Premium, Centered, High-Conversion
-   Dependencies: home.css (for tokens and base resets)
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════
+   CodeAlive — waitlist.css   (centered, one-screen statement page)
+   Tokens, buttons and brand mark come from premium.css.
+═══════════════════════════════════════════════════════════════════ */
 
-#waitlist-hero {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 100px var(--site-pad) 60px;
-  position: relative;
-  overflow: hidden;
-  text-align: center;
+body.wl-body { min-height: 100vh; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+
+.wl-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.wl-bg .orb { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
+.wl-bg .o1 { width: 52vw; height: 52vw; left: 24vw; top: -22vw; opacity: .5; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent), transparent 65%); animation: wlDrift1 20s ease-in-out infinite alternate; }
+.wl-bg .o2 { width: 40vw; height: 40vw; right: -12vw; bottom: -16vw; opacity: .5; background: radial-gradient(circle, rgba(91,163,255,.24), transparent 65%); animation: wlDrift2 24s ease-in-out infinite alternate; }
+.wl-bg .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse at 50% 40%, #000, transparent 72%); -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000, transparent 72%); opacity: .6; }
+@keyframes wlDrift1 { to { transform: translate(-6vw, 6vw) scale(1.12); } }
+@keyframes wlDrift2 { to { transform: translate(-5vw, -5vw) scale(1.1); } }
+
+.wl-nav { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 20px var(--pad); }
+.wl-nav-right { display: flex; align-items: center; gap: 6px; }
+
+#waitlist-hero { position: relative; z-index: 2; flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px var(--pad) 64px; }
+.waitlist-container { width: 100%; max-width: 760px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.waitlist-container > * { opacity: 0; animation: wlRise .9s var(--ease) forwards; }
+.waitlist-container > :nth-child(1) { animation-delay: .05s; } .waitlist-container > :nth-child(2) { animation-delay: .15s; }
+.waitlist-container > :nth-child(3) { animation-delay: .3s; } .waitlist-container > :nth-child(4) { animation-delay: .4s; }
+.waitlist-container > :nth-child(5) { animation-delay: .5s; }
+@keyframes wlRise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+
+#waitlist-hero h1 { font-family: var(--font-display); font-weight: 300; font-size: clamp(3rem, 9vw, 7.4rem); line-height: .96; letter-spacing: -0.045em; }
+#waitlist-hero h1 em { font-style: italic; color: var(--accent); }
+.waitlist-sub { margin: 28px auto 0; max-width: 52ch; color: var(--text2); font-size: clamp(13px, 1.2vw, 15px); line-height: 1.8; }
+
+.wl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 26px 0 8px; }
+.wl-chips span { font-size: 11px; color: var(--text-muted); border: 1px solid var(--border2); border-radius: 999px; padding: 6px 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+.waitlist-form { width: 100%; max-width: 540px; margin-top: 30px; }
+.input-group { display: flex; gap: 8px; padding: 8px; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--border2); border-radius: 999px; backdrop-filter: blur(16px); transition: border-color .25s, box-shadow .3s; }
+.input-group:focus-within { border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent-glow), 0 24px 60px -28px var(--accent); }
+.waitlist-form input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font-family: var(--font-mono); font-size: 14px; padding: 0 18px; }
+.waitlist-form input::placeholder { color: var(--text-subtle); }
+.waitlist-form .btn-primary { padding: 14px 26px; white-space: nowrap; justify-content: center; }
+.waitlist-form .btn-primary:disabled { opacity: .65; cursor: progress; }
+.form-note { margin-top: 14px; font-size: 11px; color: var(--text-muted); }
+
+.loader { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(5,20,13,.25); border-top-color: #05140d; animation: wlSpin .7s linear infinite; }
+@keyframes wlSpin { to { transform: rotate(360deg); } }
+
+.success-state { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 34px; padding: 36px 40px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border2)); border-radius: 24px; background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(16px); animation: wlRise .7s var(--ease) both; }
+.success-icon { font-size: 40px; }
+.success-state h3 { font-family: var(--font-display); font-weight: 300; font-size: 2rem; letter-spacing: -.02em; }
+.success-state p { color: var(--text2); font-size: 13px; }
+.error-message { margin-top: 18px; color: var(--error); font-size: 12px; padding: 10px 16px; border: 1px solid rgba(239,68,68,.35); border-radius: 12px; background: var(--error-glow); }
+
+.wl-foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding: 22px var(--pad); border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
+.wl-foot nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.wl-foot a { color: var(--text-muted); transition: color .2s; }
+.wl-foot a:hover { color: var(--accent); }
+
+@media (max-width: 560px) {
+  .wl-nav-right .btn-ghost-sm:first-child { display: none; }
+  .input-group { flex-direction: column; border-radius: 22px; }
+  .waitlist-form input { padding: 14px 16px; }
+  .waitlist-form .btn-primary { width: 100%; }
+  .success-state { padding: 28px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-bg .orb, .waitlist-container > *, .success-state { animation: none !important; opacity: 1 !important; }
 }
 
-.waitlist-container {
-  max-width: 680px;
-  width: 100%;
-  position: relative;
-  z-index: 10;
-}
-
-#waitlist-hero h1 {
-  font-size: var(--h1-size);
-  margin-bottom: 24px;
-  animation-delay: 0.1s;
-}
-
-.waitlist-sub {
-  font-size: clamp(14px, 4vw, 15px);
-  line-height: 1.8;
-  color: var(--text2);
-  margin-bottom: 48px;
-  animation-delay: 0.2s;
-}
-
-/* ── FORM STYLING ────────────────────────────────────────────── */
-.waitlist-form {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  padding: 8px;
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 500px;
-  margin: 0 auto;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-  transition: border-color 0.3s, box-shadow 0.3s;
-  animation: fadeUp 0.65s 0.3s ease both;
-}
-
-.waitlist-form:focus-within {
-  border-color: var(--green-glow);
-  box-shadow: 0 20px 50px rgba(63, 224, 160, 0.08);
-}
-
-.input-group {
-  display: flex;
-  gap: 8px;
-}
-
-.waitlist-form input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  padding: 14px 20px;
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 16px; /* Better for iOS to prevent zoom */
-  outline: none;
-  min-width: 0;
-}
-
-.waitlist-form input::placeholder {
-  color: var(--text3);
-}
-
-.waitlist-form button {
-  white-space: nowrap;
-  padding: 12px 28px;
-  min-height: 48px;
-}
-
-.form-note {
-  font-size: 11px;
-  color: var(--text3);
-  margin-top: 4px;
-  letter-spacing: 0.02em;
-}
-
-.form-footer-actions {
-  margin-top: 16px;
-  display: flex;
-  justify-content: center;
-}
-
-.btn-link-sm {
-  font-size: 12px;
-  color: var(--text3);
-  text-decoration: none;
-  transition: color 0.2s;
-}
-
-.btn-link-sm:hover {
-  color: var(--text2);
-}
-
-/* ── RESPONSIVE ──────────────────────────────────────────────── */
-@media (max-width: 520px) {
-  .input-group {
-    flex-direction: column;
-  }
-  
-  .waitlist-form {
-    padding: 16px;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-  }
-
-  .waitlist-form input {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    margin-bottom: 8px;
-    width: 100%;
-    height: 52px;
-  }
-
-  .waitlist-form button {
-    width: 100%;
-    justify-content: center;
-    font-size: 14px;
-  }
-}
-
-/* ── STATES ──────────────────────────────────────────────────── */
-.hidden {
-  display: none !important;
-}
-
-.success-state {
-  animation: fadeUp 0.5s ease both;
-  padding: 40px 0;
-}
-
-.success-icon {
-  font-size: 48px;
-  margin-bottom: 20px;
-}
-
-.success-state h3 {
-  font-family: var(--serif);
-  font-size: 32px;
-  margin-bottom: 12px;
-  color: var(--text);
-}
-
-.success-state p {
-  color: var(--text2);
-  margin-bottom: 32px;
-}
-
-.error-message {
-  color: var(--amber);
-  font-size: 12px;
-  margin-top: 16px;
-  border: 1px solid rgba(251, 191, 36, 0.2);
-  background: rgba(251, 191, 36, 0.05);
-  padding: 10px;
-  border-radius: var(--radius);
-}
-
-/* ── LOADER ──────────────────────────────────────────────────── */
-.loader {
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(8, 10, 14, 0.2);
-  border-top-color: #080a0e;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  display: inline-block;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+/* ── Error page (templates/error.html reuses this layout) ───────── */
+.err-title { font-size: clamp(2.6rem, 7vw, 5.6rem) !important; }
+.err-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+.err-actions .btn-primary, .err-actions .btn-outline { padding: 16px 28px; }

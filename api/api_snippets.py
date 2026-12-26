@@ -140,11 +140,42 @@ async def get_snippet(code_id: str, request: Request):
         return {"snippet": clean_snippet}
 
 
+# Failed-password tracking for visitors who are not signed in (per IP + snippet).
+# Signed-in users keep using the database access-control table.
+# In-memory is enough for a single server process; it resets on restart.
+_ANON_FAILS: dict = {}
+_ANON_MAX_FAILS = 3
+_ANON_LOCK_SECONDS = 600
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _anon_locked(key) -> bool:
+    entry = _ANON_FAILS.get(key)
+    return bool(entry and entry["locked_until"] and entry["locked_until"] > datetime.utcnow())
+
+
+def _anon_fail(key) -> None:
+    now = datetime.utcnow()
+    if len(_ANON_FAILS) > 5000:  # keep memory bounded
+        for k in [k for k, v in _ANON_FAILS.items() if not v["locked_until"] or v["locked_until"] < now]:
+            _ANON_FAILS.pop(k, None)
+    entry = _ANON_FAILS.setdefault(key, {"count": 0, "locked_until": None})
+    if entry["locked_until"] and entry["locked_until"] <= now:
+        entry.update(count=0, locked_until=None)
+    entry["count"] += 1
+    if entry["count"] >= _ANON_MAX_FAILS:
+        entry["locked_until"] = now + timedelta(seconds=_ANON_LOCK_SECONDS)
+
+
 @router.post("/{code_id}/verify")
 async def verify_snippet(code_id: str, data: SnippetVerify, request: Request):
     user_id = getattr(request.state, "user_id", None)
-    if not user_id:
-        raise HTTPException(401, "Login required")
 
     async with get_conn() as conn:
         snippet = await get_snippet_by_code_id(conn, code_id)
@@ -155,8 +186,23 @@ async def verify_snippet(code_id: str, data: SnippetVerify, request: Request):
             raise HTTPException(410, "Snippet has expired")
 
         if not snippet["is_password_protected"]:
+            # Unprotected user snippets still need a login.
+            if not user_id:
+                raise HTTPException(401, "Login required")
             clean_snippet = {k: v for k, v in dict(snippet).items() if k != "password_hash"}
             return {"ok": True, "snippet": clean_snippet}
+
+        if not user_id:
+            # Visitor without an account: the password alone unlocks, with an IP-based lockout.
+            key = (_client_ip(request), code_id)
+            if _anon_locked(key):
+                raise HTTPException(403, "Access locked. Try again later.")
+            if not verify_password(data.password, snippet["password_hash"]):
+                _anon_fail(key)
+                raise HTTPException(401, "Invalid password")
+            _ANON_FAILS.pop(key, None)
+            clean_snippet = {k: v for k, v in dict(snippet).items() if k != "password_hash"}
+            return {"ok": True, "message": "Access granted", "snippet": clean_snippet}
 
         uid = uuid.UUID(user_id)
         access = await get_or_create_access(conn, snippet["id"], uid)

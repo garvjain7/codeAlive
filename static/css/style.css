@@ -2476,3 +2476,55 @@ body {
         font-size: 11px !important;
     }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   PREMIUM SKIN (editor) — display type + welcome card only.
+   The editing surface itself is deliberately left untouched.
+═══════════════════════════════════════════════════════════════ */
+.logo { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+.modal-title, .password-card h2 { font-family: "Fraunces", Georgia, serif; font-weight: 300; letter-spacing: -0.02em; }
+.modal-title { font-size: 22px; }
+.password-card h2 { font-size: 28px; }
+
+.welcome-card { border-radius: 22px; padding: 44px 44px 36px; animation: welcomeRise .9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.welcome-tagline {
+    font-family: "Fraunces", Georgia, serif; font-weight: 300; font-size: clamp(30px, 3.4vw, 40px);
+    letter-spacing: -0.03em; line-height: 1.05;
+}
+@keyframes welcomeRise { from { opacity: 0; transform: translateY(26px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .welcome-card { animation: none; } }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PREMIUM SKIN (import page + shared file viewer)
+═══════════════════════════════════════════════════════════════ */
+.import-layout { position: relative; }
+.import-layout::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+        radial-gradient(ellipse 50% 40% at 80% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 0% 100%, rgba(91, 163, 255, .08), transparent 70%);
+}
+.import-layout #topbar, .import-page-shell { position: relative; z-index: 1; }
+
+.import-hero-card {
+    margin: auto; text-align: center; align-items: center; border-radius: 26px; padding: clamp(32px, 5vw, 64px);
+    max-width: 680px; background: color-mix(in srgb, var(--surface) 82%, transparent);
+    border: 1px solid var(--border2); backdrop-filter: blur(18px);
+    box-shadow: 0 40px 90px -40px var(--shadow); animation: welcomeRise .9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.import-hero-card h1 { font-family: "Fraunces", Georgia, serif; font-weight: 300; font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -0.035em; line-height: 1.02; }
+.import-hero-card p { margin-inline: auto; max-width: 46ch; }
+.import-modal { border-radius: 24px; animation: welcomeRise .5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.import-modal-header h2 { font-family: "Fraunces", Georgia, serif; font-weight: 300; font-size: 1.9rem; letter-spacing: -0.02em; }
+.import-dropzone { border-radius: 18px; transition: border-color .25s, background .25s, transform .4s cubic-bezier(0.16, 1, 0.3, 1); }
+.import-dropzone:hover, .import-dropzone.is-active { transform: scale(1.01); }
+.btn { border-radius: 999px; }
+
+/* Shared file view */
+.import-preview { border-radius: 20px; box-shadow: 0 30px 80px -40px var(--shadow); animation: welcomeRise .8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.preview-title { font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: 1.15rem; letter-spacing: -0.01em; }
+.preview-file-icon { border-radius: 12px; box-shadow: 0 0 0 4px var(--accent-glow); }
+.preview-btn { border-radius: 50%; transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1), border-color .2s, color .2s; }
+.preview-btn:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .import-hero-card, .import-modal, .import-preview { animation: none; } .import-dropzone:hover { transform: none; } }
