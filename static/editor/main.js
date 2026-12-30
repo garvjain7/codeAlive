@@ -7,9 +7,12 @@ import {
   createDocState,
   getLanguageExtension,
   applyRemoteChanges,
-  isUserChange
+  isUserChange,
+  createFileStates,
+  updateStats
 } from "./editor.js";
 import { EditorView } from "@codemirror/view";
+import { Transaction } from "@codemirror/state";
 import { LiveDoc } from "../features/bundle/collab.js";
 import { 
   detection, 
@@ -145,6 +148,7 @@ window.addEventListener("beforeunload", (e) => {
         to: view.state.doc.length,
         insert: importedText,
       },
+      annotations: Transaction.addToHistory.of(false),
     });
     const detectedLang = inferLanguageFromFileName(importedFilename);
     await setLanguage(detectedLang);
@@ -171,11 +175,22 @@ window.addEventListener("beforeunload", (e) => {
     let shownDoc = null;
     let switchCount = 0;
     let langExtension = [];
+    let shownKey = "local-1"; // the draft file the editor starts with
     const forwardEdits = EditorView.updateListener.of((update) => {
       if (isUserChange(update)) shownDoc?.localChange(update.changes, primaryMirror);
     });
+    const showFile = createFileStates(
+      view,
+      (text, readOnly) => createDocState(text, langExtension, readOnly, forwardEdits),
+      shownKey,
+    );
+    const show = (key, text, readOnly) => {
+      shownKey = key;
+      showFile(key, text, readOnly);
+      updateStats(view.state.doc);
+    };
     const primaryMirror = {
-      reset: (text, readOnly) => view.setState(createDocState(text, langExtension, readOnly, forwardEdits)),
+      reset: (text, readOnly) => show(shownKey, text, readOnly),
       apply: (changes) => applyRemoteChanges(view, changes),
     };
     const detachPrimary = () => {
@@ -203,17 +218,12 @@ window.addEventListener("beforeunload", (e) => {
           if (ticket !== switchCount) return;
           langExtension = extension;
           shownDoc = liveDoc;
+          shownKey = activeFile.id;
           liveDoc.attach(primaryMirror);
           return;
         }
         detachPrimary();
-        view.dispatch({
-          changes: {
-            from: 0,
-            to: view.state.doc.length,
-            insert: activeFile.content || "",
-          },
-        });
+        show(activeFile.id, activeFile.content || "", view.state.readOnly);
         await setLanguage(lang);
       },
       showToast,

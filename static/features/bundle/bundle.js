@@ -504,7 +504,7 @@ export class BundleController {
     if (doc) {
       this._splitMirror = {
         reset: (text, readOnly) => {
-          editor.setContent(text, readOnly);
+          editor.setContent(file.id, text, readOnly);
           editor.setLanguage(file.language || inferLanguageFromFileName(file.name));
         },
         apply: (changes) => editor.applyRemote(changes),
@@ -513,7 +513,7 @@ export class BundleController {
       doc.attach(this._splitMirror);
     } else {
       // A draft has no shared document, so the same file is editable in one pane only
-      editor.setContent(file.content || "", file.id === this.state.activeFileId);
+      editor.setContent(file.id, file.content || "", file.id === this.state.activeFileId);
       await editor.setLanguage(file.language || inferLanguageFromFileName(file.name));
     }
   }

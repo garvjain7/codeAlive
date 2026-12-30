@@ -1,4 +1,5 @@
 // ── CODEC (CodeMirror 6) ─────────────────────────────────────────────────────────
+import { Transaction } from "@codemirror/state";
 import { detection } from "./detection.js";
 import { highlights, parseHighlights, renderHighlights } from "./highlights.js";
 import { setLanguage } from "./editor.js";
@@ -53,6 +54,7 @@ export async function loadEncodedSnippet(encoded, language = "text", highlightsS
     // Set code in editor
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: code },
+      annotations: Transaction.addToHistory.of(false),
     });
 
     detection.status   = "done";

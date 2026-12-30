@@ -179,7 +179,7 @@ export async function createEditor(initialCode = "", initialLang = "text", isRea
   return view;
 }
 
-function updateStats(doc) {
+export function updateStats(doc) {
   const count = doc.lines;
   const chars = doc.length;
   lineInfo.textContent = `${count} line${count !== 1 ? "s" : ""}`;
@@ -187,6 +187,40 @@ function updateStats(doc) {
 }
 
 const readOnlyConf = new Compartment();
+
+/** Smallest single replacement that turns `doc` into `text`. */
+function textChange(doc, text) {
+  const before = doc.toString();
+  const after = text.replace(/\r\n?/g, "\n");
+  if (before === after) return [];
+  const max = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < max && before[start] === after[start]) start++;
+  let end = 0;
+  while (end < max - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end++;
+  return { from: start, to: before.length - end, insert: after.slice(start, after.length - end) };
+}
+
+/**
+ * One editor pane showing several files. Each file keeps its own state, so undo
+ * never crosses files and survives switching away and back.
+ * Returns show(key, text, readOnly).
+ */
+export function createFileStates(view, build, shownKey = null) {
+  const states = new Map();
+  return (key, text, readOnly = false) => {
+    if (shownKey !== null) states.set(shownKey, view.state);
+    const kept = states.get(key);
+    shownKey = key;
+    if (!kept) return view.setState(build(text, readOnly));
+    view.setState(kept);
+    view.dispatch({
+      changes: textChange(kept.doc, text),
+      effects: readOnlyConf.reconfigure(EditorState.readOnly.of(readOnly)),
+      annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)],
+    });
+  };
+}
 
 export { getLanguageExtension, languageConf };
 
@@ -236,7 +270,7 @@ export const isUserChange = (update) =>
 
 /**
  * Create a secondary (split-pane) CodeMirror 6 editor in the given DOM container.
- * Returns { view, setContent(text, readOnly), applyRemote(changes), setLanguage(lang), destroy() }
+ * Returns { view, setContent(key, text, readOnly), applyRemote(changes), setLanguage(lang), destroy() }
  */
 export async function createSecondaryEditor(container, content = "", langName = "text", onChange = null) {
   const splitLangConf = new Compartment();
@@ -253,7 +287,7 @@ export async function createSecondaryEditor(container, content = "", langName = 
       drawSelection(),
       dropCursor(),
       EditorState.allowMultipleSelections.of(true),
-      EditorState.readOnly.of(readOnly),
+      readOnlyConf.of(EditorState.readOnly.of(readOnly)),
       indentOnInput(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       bracketMatching(),
@@ -280,9 +314,7 @@ export async function createSecondaryEditor(container, content = "", langName = 
 
   return {
     view,
-    setContent(text, readOnly = false) {
-      view.setState(createState(text, readOnly));
-    },
+    setContent: createFileStates(view, createState),
     applyRemote(changes) {
       applyRemoteChanges(view, changes);
     },
