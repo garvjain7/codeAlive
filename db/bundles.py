@@ -548,7 +548,7 @@ async def get_or_create_bundle_access(conn, bundle_id, user_id) -> dict:
     )
     if not row:
         await conn.execute(
-            "INSERT INTO bundle_access_control (bundle_id, user_id) VALUES ($1, $2)",
+            "INSERT INTO bundle_access_control (bundle_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
             UUID(str(bundle_id)),
             UUID(str(user_id)),
         )
@@ -603,7 +603,7 @@ async def get_or_create_text_file_access(conn, file_id, user_id) -> dict:
     )
     if not row:
         await conn.execute(
-            "INSERT INTO bundle_text_file_access_control (file_id, user_id) VALUES ($1, $2)",
+            "INSERT INTO bundle_text_file_access_control (file_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
             UUID(str(file_id)),
             UUID(str(user_id)),
         )
@@ -658,7 +658,7 @@ async def get_or_create_binary_file_access(conn, file_id, user_id) -> dict:
     )
     if not row:
         await conn.execute(
-            "INSERT INTO bundle_binary_file_access_control (file_id, user_id) VALUES ($1, $2)",
+            "INSERT INTO bundle_binary_file_access_control (file_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
             UUID(str(file_id)),
             UUID(str(user_id)),
         )

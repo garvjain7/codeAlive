@@ -13,8 +13,8 @@ from core.utils import generate_id, compress_code, decompress_code, validate_cod
 from services.language_detector import detect_language
 from services.file_service import validate_upload_file, save_uploaded_file, delete_uploaded_file, load_uploaded_file
 from ot_collab.password_utils import hash_password, verify_password
-from core.redis_client import async_redis
-from ot_collab import room_state
+from services.bundle_access import authorize
+from ot_collab import bundle_doc
 
 router = APIRouter(tags=["bundles"])
 
@@ -299,22 +299,9 @@ async def get_bundle_binary_content(request: Request, code: str, file_identifier
     if not user_id:
         raise HTTPException(401, "Login required")
     async with get_conn() as conn:
-        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
-        if not bundle or bundle["bundle_type"] != "binary":
+        bundle, file = await authorize(conn, code, user_id, file_identifier)
+        if bundle["bundle_type"] != "binary":
             raise HTTPException(404, "Bundle not found")
-        if bundle.get("expires_at") and bundle["expires_at"] <= datetime.now(timezone.utc):
-            raise HTTPException(404, "Bundle has expired")
-        if str(bundle["owner_id"]) != user_id and bundle.get("is_password_protected"):
-            access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uuid.UUID(user_id))
-            if not access.get("first_success_at"):
-                raise HTTPException(403, "Bundle password required")
-        file = next((item for item in bundle["files"] if str(item["id"]) == file_identifier), None)
-        if not file:
-            raise HTTPException(404, "File not found")
-        if file.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
-            access = await db_bundles.get_or_create_binary_file_access(conn, file["id"], uuid.UUID(user_id))
-            if not access.get("first_success_at"):
-                raise HTTPException(403, "File password required")
     stored = load_uploaded_file(file["file_id"])
     if not stored:
         raise HTTPException(404, "File not found")
@@ -329,20 +316,10 @@ async def save_bundle_text_content(request: Request, code: str, file_identifier:
     content = payload.content or ""
     validate_code(content)
     async with get_conn() as conn:
-        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
-        if not bundle or bundle["bundle_type"] != "text":
+        bundle, file = await authorize(conn, code, user_id, file_identifier, write=True)
+        if bundle["bundle_type"] != "text":
             raise HTTPException(404, "Bundle not found")
-        if not bundle.get("can_edit"):
-            raise HTTPException(403, "Permission denied")
-        if bundle.get("expires_at") and bundle["expires_at"] <= datetime.now(timezone.utc):
-            raise HTTPException(404, "Bundle has expired")
-        if bundle.get("is_password_protected") and str(bundle["owner_id"]) != user_id:
-            access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uuid.UUID(user_id))
-            if not access.get("first_success_at"):
-                raise HTTPException(403, "Bundle password required")
-        if not any(str(file["id"]) == file_identifier for file in bundle["files"]):
-            raise HTTPException(404, "File not found")
-        await db_bundles.flush_bundle_text_file(conn, file_identifier, compress_code(content), uuid.UUID(user_id))
+    await bundle_doc.replace(str(file["id"]), content, user_id)
     return {"ok": True}
 
 
@@ -362,7 +339,7 @@ async def verify_bundle_password(request: Request, code: str, payload: VerifyPas
 
         uid = uuid.UUID(user_id)
         access = await db_bundles.get_or_create_bundle_access(conn, bundle["id"], uid)
-        if access.get("locked_until") and access["locked_until"] > datetime.utcnow():
+        if access.get("locked_until") and access["locked_until"] > datetime.now(timezone.utc):
             raise HTTPException(403, "Too many failed attempts. Try again later.")
 
         # Get parent bundle row with password_hash
@@ -522,6 +499,7 @@ async def delete_file_endpoint(request: Request, code: str, file_identifier: str
                 success = await db_bundles.delete_bundle_text_file(conn, bundle["id"], file_identifier)
                 if not success:
                     raise HTTPException(404, "File not found")
+                await bundle_doc.drop(file_identifier)
             else:
                 r2_file_id = await db_bundles.delete_bundle_binary_file(conn, bundle["id"], file_identifier)
                 if not r2_file_id:
@@ -543,12 +521,7 @@ async def rename_file_endpoint(request: Request, code: str, file_identifier: str
         raise HTTPException(401, "Login required")
 
     async with get_conn() as conn:
-        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
-        if not bundle:
-            raise HTTPException(404, "Bundle not found")
-
-        if not bundle.get("can_edit"):
-            raise HTTPException(403, "Permission denied")
+        bundle, _ = await authorize(conn, code, user_id, file_identifier, write=True)
 
         if bundle["bundle_type"] == "text":
             new_lang = payload.language or detect_language(payload.name)
@@ -580,43 +553,32 @@ async def update_permission_endpoint(request: Request, code: str, payload: Updat
         )
         if not updated_bundle:
             raise HTTPException(404, "Bundle not found or unauthorized")
-        return {"ok": True, "permission": updated_bundle["permission"]}
+        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
+
+    # Editors reconnect and are authorized again under the new permission
+    for file in bundle["files"]:
+        await bundle_doc.disconnect_all(str(file["id"]), 4100)
+    return {"ok": True, "permission": updated_bundle["permission"]}
 
 
 @router.post("/b/{code}/files/{file_identifier}/flush")
 async def flush_file_endpoint(request: Request, code: str, file_identifier: str):
     """
     Flush endpoint triggered by frontend idle detection (5s debounce).
-    Reads latest raw text from Redis for the OT room, compresses it, and updates PG.
+    Persists the live document of one file of this bundle.
     """
     user_id = getattr(request.state, "user_id", None)
     if not user_id:
         raise HTTPException(401, "Login required")
 
-    room_id = f"bundle_file:{file_identifier}"
-
-    # Read current doc string from Redis room
-    content, _ = await room_state.get_room_doc(room_id)
-    encoded = compress_code(content or "")
-
     async with get_conn() as conn:
-        bundle = await db_bundles.get_bundle_by_code(conn, code, uuid.UUID(user_id))
-        if not bundle or bundle["bundle_type"] != "text":
+        bundle, file = await authorize(conn, code, user_id, file_identifier, write=True)
+        if bundle["bundle_type"] != "text":
             raise HTTPException(400, "Flush only applies to text bundle files")
 
-        if not bundle.get("can_edit"):
-            raise HTTPException(403, "Permission denied")
-
-        success = await db_bundles.flush_bundle_text_file(
-            conn,
-            file_identifier=file_identifier,
-            encoded_content=encoded,
-            last_edited_by=uuid.UUID(user_id)
-        )
-        if not success:
-            raise HTTPException(404, "File not found")
-
-        return {"ok": True, "message": "File flushed to database"}
+    if not await bundle_doc.flush(str(file["id"])):
+        raise HTTPException(503, "Could not save the file, try again")
+    return {"ok": True, "message": "File flushed to database"}
 
 
 @router.patch("/b/{code}")

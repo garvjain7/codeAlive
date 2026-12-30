@@ -4,13 +4,16 @@ import { BundleTreeUI, inferLanguageFromFileName, validateFileName } from "./bun
 import { showShareBar, copyShareLink } from "../../core/ui.js";
 
 export class BundleController {
-  constructor({ bundleType, treeContainer, tabContainer, onActiveFileChange, getCurrentEditorContent, showToast }) {
+  constructor({ bundleType, treeContainer, tabContainer, onActiveFileChange, getCurrentEditorContent, showToast, createLiveDoc, detachPrimary }) {
     this.bundleType = bundleType || "text";
     this.treeContainer = treeContainer;
     this.tabContainer = tabContainer;
     this.onActiveFileChange = onActiveFileChange;
     this.getCurrentEditorContent = getCurrentEditorContent;
     this.showToast = showToast || console.log;
+    this.createLiveDoc = createLiveDoc;
+    this.detachPrimary = detachPrimary || (() => {});
+    this.docs = new Map();
 
     this.state = {
       bundleCode: null,
@@ -85,7 +88,7 @@ export class BundleController {
 
     // For actual refresh/close — use browser native (unavoidable for page close)
     window.addEventListener("beforeunload", (e) => {
-      if (this.isUnsavedDraft()) {
+      if (this.isUnsavedDraft() || [...this.docs.values()].some((doc) => doc.hasPending())) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -182,6 +185,35 @@ export class BundleController {
       overlay.classList.add("fade-out");
       setTimeout(() => overlay.remove(), 400);
     }, durationMs);
+  }
+
+  // ── Live collaboration (shared text bundles) ─────────────────────────────────
+  isLive() {
+    return Boolean(this.createLiveDoc && this.state.bundleCode && this.bundleType === "text");
+  }
+
+  liveDoc(file) {
+    if (!file || !this.isLive()) return null;
+    if (!this.docs.has(file.id)) {
+      this.docs.set(file.id, this.createLiveDoc({
+        code: this.state.bundleCode,
+        fileId: file.id,
+        content: file.content,
+        canEdit: this.state.canEdit,
+        onContent: (text) => {
+          const current = this.state.files.find((f) => f.id === file.id);
+          if (current) current.content = text;
+        },
+        showToast: this.showToast,
+      }));
+    }
+    return this.docs.get(file.id);
+  }
+
+  closeDocs() {
+    this.detachPrimary();
+    this.docs.forEach((doc) => doc.close());
+    this.docs.clear();
   }
 
   // ── Init ─────────────────────────────────────────────────────────────────────
@@ -302,6 +334,7 @@ export class BundleController {
     sessionStorage.removeItem("pending_bundle_draft");
 
     this.destroySplitEditor();
+    this.closeDocs();
 
     if (this.treeContainer) this.treeContainer.classList.add("hidden");
     if (this.tabContainer) this.tabContainer.classList.add("hidden");
@@ -385,19 +418,15 @@ export class BundleController {
     const { createSecondaryEditor } = await import("../../editor/editor.js");
     this._splitEditor = await createSecondaryEditor(
       editorDiv,
-      fileForSplit ? fileForSplit.content || "" : "",
-      fileForSplit ? fileForSplit.language || inferLanguageFromFileName(fileForSplit.name) : "text"
+      "",
+      "text",
+      (update) => this.onSplitEdit(update)
     );
+    await this.showInSplit(fileForSplit);
 
     // File selector change
     header.querySelector("#splitFileSelect")?.addEventListener("change", async (e) => {
-      const fileId = e.target.value;
-      this.state.splitFileId = fileId;
-      const file = this.state.files.find((f) => f.id === fileId);
-      if (file && this._splitEditor) {
-        this._splitEditor.setContent(file.content || "");
-        await this._splitEditor.setLanguage(file.language || inferLanguageFromFileName(file.name));
-      }
+      await this.showInSplit(this.state.files.find((f) => f.id === e.target.value));
     });
 
     // Close split button
@@ -443,7 +472,43 @@ export class BundleController {
     });
   }
 
+  async showInSplit(file) {
+    if (!file || !this._splitEditor) return;
+    this.saveActiveFileContent();
+    this.detachSplit();
+    this.state.splitFileId = file.id;
+    const editor = this._splitEditor;
+    const doc = this.liveDoc(file);
+    if (doc) {
+      this._splitMirror = {
+        reset: (text, readOnly) => {
+          editor.setContent(text, readOnly);
+          editor.setLanguage(file.language || inferLanguageFromFileName(file.name));
+        },
+        apply: (changes) => editor.applyRemote(changes),
+      };
+      this._splitDoc = doc;
+      doc.attach(this._splitMirror);
+    } else {
+      // A draft has no shared document, so the same file is editable in one pane only
+      editor.setContent(file.content || "", file.id === this.state.activeFileId);
+      await editor.setLanguage(file.language || inferLanguageFromFileName(file.name));
+    }
+  }
+
+  onSplitEdit(update) {
+    if (this._splitDoc) return this._splitDoc.localChange(update.changes, this._splitMirror);
+    const file = this.state.files.find((f) => f.id === this.state.splitFileId);
+    if (file) file.content = update.state.doc.toString();
+  }
+
+  detachSplit() {
+    this._splitDoc?.detach(this._splitMirror);
+    this._splitDoc = null;
+  }
+
   destroySplitEditor() {
+    this.detachSplit();
     if (this._splitEditor) {
       this._splitEditor.destroy();
       this._splitEditor = null;
@@ -487,9 +552,7 @@ export class BundleController {
 
     // Load the dropped file into the secondary pane
     if (this._splitEditor) {
-      this.state.splitFileId = fileId;
-      this._splitEditor.setContent(file.content || "");
-      await this._splitEditor.setLanguage(file.language || inferLanguageFromFileName(file.name));
+      await this.showInSplit(file);
 
       // Update the file selector
       const select = document.getElementById("splitFileSelect");
@@ -505,6 +568,8 @@ export class BundleController {
   }
 
   saveActiveFileContent() {
+    // A live document keeps file.content current itself
+    if (this.isLive()) return;
     if (this.state.activeFileId && this.getCurrentEditorContent) {
       const activeFile = this.getActiveFile();
       if (activeFile) activeFile.content = this.getCurrentEditorContent();
@@ -727,6 +792,20 @@ export class BundleController {
       }
       try {
         const text = await file.text();
+        if (this.isLive()) {
+          const response = await fetch(`/b/${this.state.bundleCode}/files/text`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: valResult.filename, content: text, language: inferLanguageFromFileName(valResult.filename) }),
+          });
+          const data = await response.json();
+          if (!response.ok) { this.showToast(data.detail || "Upload failed"); continue; }
+          const uploaded = { ...data.file, id: String(data.file.id) };
+          this.state.files.push(uploaded);
+          this.state.openTabIds.push(uploaded.id);
+          this.state.activeFileId = uploaded.id;
+          addedCount++;
+          continue;
+        }
         const newFile = {
           id: "local-" + Date.now() + "-" + Math.random().toString(36).substr(2, 4),
           name: valResult.filename,
@@ -755,12 +834,8 @@ export class BundleController {
     if (this.state.bundleCode) {
       if (this.bundleType === "binary" && !await this.uploadPendingBinaryFiles()) return;
       if (this.bundleType === "text" && this.state.canEdit) {
-        for (const file of this.state.files) {
-          const response = await fetch(`/b/${this.state.bundleCode}/files/${file.id}/content`, {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: file.content || "" }),
-          });
-          if (!response.ok) { this.showToast("Failed to save bundle changes."); return; }
-        }
+        const saved = await Promise.all([...this.docs.values()].map((doc) => doc.flushNow()));
+        if (saved.includes(false)) { this.showToast("Failed to save bundle changes."); return; }
       }
       showShareBar(`${window.location.origin}/b/${this.state.bundleCode}`);
       await copyShareLink();
@@ -798,14 +873,12 @@ export class BundleController {
       const data = await res.json();
       if (!res.ok || !data.ok) { this.showToast(data.message || "Failed to share bundle"); return; }
 
-      this.state.bundleCode = data.code;
-      if (data.bundle && data.bundle.files) {
-        this.state.files = data.bundle.files.map((f) => ({ ...f, id: String(f.id) }));
-        this.state.openTabIds = this.state.files.map((f) => f.id);
-        if (this.state.files.length > 0) this.state.activeFileId = this.state.files[0].id;
-      }
-      this.ui.updateState(this.state);
+      const activeIndex = this.state.files.findIndex((f) => f.id === this.state.activeFileId);
+      this.destroySplitEditor();
       window.history.pushState({}, "", `/b/${data.code}`);
+      await this.loadSharedBundle(data.code);
+      const active = this.state.files[activeIndex];
+      if (active) this.selectFile(active.id);
       showShareBar(`${window.location.origin}/b/${data.code}`);
       await copyShareLink();
     } catch (e) {
@@ -882,6 +955,8 @@ export class BundleController {
         if (!res.ok) { this.showToast((await res.json()).message || "Failed to delete file"); return; }
       } catch (e) { console.error("[BundleController] Delete error:", e); this.showToast("Failed to delete file."); return; }
     }
+    this.docs.get(fileId)?.close();
+    this.docs.delete(fileId);
     this.state.files = this.state.files.filter((f) => f.id !== fileId);
     this.state.openTabIds = this.state.openTabIds.filter((id) => id !== fileId);
     if (this.state.openTabIds.length === 0 && this.state.files.length > 0) {

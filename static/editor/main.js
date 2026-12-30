@@ -4,8 +4,13 @@ import {
   initEditor, 
   createEditor, 
   setLanguage,
-  setReadOnly
+  createDocState,
+  getLanguageExtension,
+  applyRemoteChanges,
+  isUserChange
 } from "./editor.js";
+import { EditorView } from "@codemirror/view";
+import { LiveDoc } from "../features/bundle/collab.js";
 import { 
   detection, 
   initDetection, 
@@ -162,13 +167,46 @@ window.addEventListener("beforeunload", (e) => {
     const isCreateBundleParam = urlParams.get("create_bundle") === "1";
     const errorParam = urlParams.get("error");
 
+    // The primary pane while it shows a shared bundle file
+    let shownDoc = null;
+    let switchCount = 0;
+    let langExtension = [];
+    const forwardEdits = EditorView.updateListener.of((update) => {
+      if (isUserChange(update)) shownDoc?.localChange(update.changes, primaryMirror);
+    });
+    const primaryMirror = {
+      reset: (text, readOnly) => view.setState(createDocState(text, langExtension, readOnly, forwardEdits)),
+      apply: (changes) => applyRemoteChanges(view, changes),
+    };
+    const detachPrimary = () => {
+      switchCount++;
+      shownDoc?.detach(primaryMirror);
+      shownDoc = null;
+    };
+
     window.__bundleCtrl = new BundleController({
+      createLiveDoc: (options) => new LiveDoc(options),
+      detachPrimary,
       bundleType: "text",
       treeContainer: treeEl,
       tabContainer: tabEl,
       getCurrentEditorContent: () => view.state.doc.toString(),
       onActiveFileChange: async (activeFile) => {
         if (!activeFile) return;
+        const lang = activeFile.language || inferLanguageFromFileName(activeFile.name);
+        const liveDoc = window.__bundleCtrl.liveDoc(activeFile);
+        if (liveDoc) {
+          if (liveDoc === shownDoc) return setLanguage(lang);
+          detachPrimary();
+          const ticket = switchCount;
+          const extension = await getLanguageExtension(lang);
+          if (ticket !== switchCount) return;
+          langExtension = extension;
+          shownDoc = liveDoc;
+          liveDoc.attach(primaryMirror);
+          return;
+        }
+        detachPrimary();
         view.dispatch({
           changes: {
             from: 0,
@@ -176,7 +214,6 @@ window.addEventListener("beforeunload", (e) => {
             insert: activeFile.content || "",
           },
         });
-        const lang = activeFile.language || inferLanguageFromFileName(activeFile.name);
         await setLanguage(lang);
       },
       showToast,

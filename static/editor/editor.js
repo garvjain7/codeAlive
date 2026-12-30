@@ -14,6 +14,7 @@ import { highlightSelectionMatches, search, openSearchPanel } from "@codemirror/
 import {
   EditorState,
   Compartment,
+  Transaction,
 } from "@codemirror/state";
 import {
   defaultKeymap,
@@ -82,14 +83,12 @@ export function initEditor(getLanguage) {
   _getLanguage = getLanguage;
 }
 
-export async function createEditor(initialCode = "", initialLang = "text", isReadOnly = false) {
-  console.log("Creating editor for lang:", initialLang);
-  const langExtension = await getLanguageExtension(initialLang);
-  console.log("Language extension loaded");
-
-  const state = EditorState.create({
+/** State for the primary editor. Collaboration swaps in one of these per bundle file. */
+export function createDocState(initialCode, langExtension = [], isReadOnly = false, extra = []) {
+  return EditorState.create({
     doc: initialCode,
     extensions: [
+      extra,
       lineNumbers(),
       highlightActiveLine(),
       highlightSpecialChars(),
@@ -161,6 +160,14 @@ export async function createEditor(initialCode = "", initialLang = "text", isRea
       }),
     ],
   });
+}
+
+export async function createEditor(initialCode = "", initialLang = "text", isReadOnly = false) {
+  console.log("Creating editor for lang:", initialLang);
+  const langExtension = await getLanguageExtension(initialLang);
+  console.log("Language extension loaded");
+
+  const state = createDocState(initialCode, langExtension, isReadOnly);
 
   const view = new EditorView({
     state,
@@ -180,6 +187,8 @@ function updateStats(doc) {
 }
 
 const readOnlyConf = new Compartment();
+
+export { getLanguageExtension, languageConf };
 
 export async function setLanguage(langName) {
   const { view } = await import("../core/dom.js");
@@ -214,16 +223,27 @@ export async function triggerSearch() {
   view.focus();
 }
 
+/** Changes that came from the collaboration layer, not from this pane's user. */
+export function applyRemoteChanges(view, changes) {
+  view.dispatch({
+    changes,
+    annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)],
+  });
+}
+
+export const isUserChange = (update) =>
+  update.docChanged && !update.transactions.some((tr) => tr.annotation(Transaction.remote));
+
 /**
  * Create a secondary (split-pane) CodeMirror 6 editor in the given DOM container.
- * Returns { view, setContent(text), setLanguage(lang), destroy() }
+ * Returns { view, setContent(text, readOnly), applyRemote(changes), setLanguage(lang), destroy() }
  */
-export async function createSecondaryEditor(container, content = "", langName = "text") {
+export async function createSecondaryEditor(container, content = "", langName = "text", onChange = null) {
   const splitLangConf = new Compartment();
   const langExtension = await getLanguageExtension(langName);
 
-  const state = EditorState.create({
-    doc: content,
+  const createState = (doc, readOnly) => EditorState.create({
+    doc,
     extensions: [
       lineNumbers(),
       highlightActiveLine(),
@@ -233,6 +253,7 @@ export async function createSecondaryEditor(container, content = "", langName = 
       drawSelection(),
       dropCursor(),
       EditorState.allowMultipleSelections.of(true),
+      EditorState.readOnly.of(readOnly),
       indentOnInput(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       bracketMatching(),
@@ -249,15 +270,21 @@ export async function createSecondaryEditor(container, content = "", langName = 
         ...foldKeymap,
         indentWithTab,
       ]),
+      EditorView.updateListener.of((update) => {
+        if (isUserChange(update)) onChange?.(update);
+      }),
     ],
   });
 
-  const view = new EditorView({ state, parent: container });
+  const view = new EditorView({ state: createState(content, false), parent: container });
 
   return {
     view,
-    setContent(text) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+    setContent(text, readOnly = false) {
+      view.setState(createState(text, readOnly));
+    },
+    applyRemote(changes) {
+      applyRemoteChanges(view, changes);
     },
     async setLanguage(lang) {
       const ext = await getLanguageExtension(lang);

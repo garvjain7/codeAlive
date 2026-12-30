@@ -25,6 +25,8 @@ export async function enterViewMode() {
 }
 
 export async function enterHomeMode() {
+  // Clearing the editor must not clear the shared file it was showing
+  window.__bundleCtrl?.detachPrimary?.();
   history.pushState({}, "", "/editor");
 
   const { view } = await import("../core/dom.js");
