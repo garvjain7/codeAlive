@@ -95,8 +95,30 @@ export class BundleController {
     });
   }
 
+  // A single file in the plain editor is a snippet, not a bundle draft
   isUnsavedDraft() {
-    return !this.state.bundleCode && (this.state.files || []).length > 0;
+    const files = this.state.files || [];
+    if (this.state.bundleCode || !files.length) return false;
+    return files.length > 1 || Boolean(document.getElementById("editor-wrap")?.classList.contains("in-bundle-mode"));
+  }
+
+  // ── Leaving the current work for a new page ──────────────────────────────────
+  // A page load is the reset: no bundle code, files, split pane or live
+  // connection can carry over into what comes next.
+  async startFresh(url) {
+    const saved = await Promise.all([...this.docs.values()].map((doc) => doc.flushNow().catch(() => false)));
+    if (saved.includes(false)) { this.showToast("Failed to save bundle changes."); return; }
+    this.leave(url);
+  }
+
+  leave(url) {
+    window.__leaving = true; // the user chose this; no "unsaved changes" dialog
+    window.location.assign(url);
+  }
+
+  async newSnippet() {
+    if (this.isUnsavedDraft()) return this.showLeaveWarningModal("/editor");
+    await this.startFresh("/editor");
   }
 
   showLeaveWarningModal(destination) {
@@ -135,7 +157,7 @@ export class BundleController {
       overlay.remove();
       this.discardAndLeave();
       if (destination) {
-        window.location.href = destination;
+        this.leave(destination);
       }
     });
   }
@@ -693,6 +715,11 @@ export class BundleController {
   }
 
   showCreateBundleModal() {
+    // A new bundle must not inherit the shared one on screen
+    if (this.state.bundleCode) {
+      return this.startFresh(`${this.bundleType === "binary" ? "/import" : "/editor"}?create_bundle=1`);
+    }
+
     const existing = document.getElementById("createBundleModal");
     if (existing) existing.remove();
 

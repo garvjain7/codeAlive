@@ -56,7 +56,7 @@ initEditor(() => detection.language);
 // ── 21. UNSAVED CHANGES WARNING ───────────────────────────────────────────────
 
 window.addEventListener("beforeunload", (e) => {
-  if (window.location.pathname === "/editor") {
+  if (!window.__leaving && window.location.pathname === "/editor") {
     const view = getView();
     if (view && view.state.doc.length > 0 && !document.getElementById("view-badge").classList.contains("show")) {
       e.preventDefault();

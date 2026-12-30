@@ -19,7 +19,7 @@ import {
   setCreateBtnLoading,
   setCreateBtnNormal,
 } from "../modal/modal.js";
-import { enterViewMode, enterHomeMode } from "./modes.js";
+import { enterViewMode } from "./modes.js";
 import { triggerSearch } from "./editor.js";
 
 // ── SEARCH BUTTON ────────────────────────────────────────────────────────────
@@ -169,7 +169,8 @@ copyCodeBtn.addEventListener("click", async () => {
 // ── 19. NEW SNIPPET ──────────────────────────────────────────────────────────
 
 newBtn.addEventListener("click", () => {
-  enterHomeMode();
+  if (window.__bundleCtrl) window.__bundleCtrl.newSnippet();
+  else window.location.assign("/editor");
 });
 
 // ── 20. DOWNLOAD ─────────────────────────────────────────────────────────────
